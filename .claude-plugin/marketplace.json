@@ -1,0 +1,21 @@
+{
+  "name": "appzlogic",
+  "owner": {
+    "name": "Appzlogic"
+  },
+  "description": "Appzlogic's Claude Code plugins.",
+  "plugins": [
+    {
+      "name": "sdlc",
+      "source": "./",
+      "description": "Guided, workflow-based SDLC for Claude Code.",
+      "version": "0.13.0"
+    },
+    {
+      "name": "pm",
+      "source": "./pm",
+      "description": "Project manager: team roster, progress, Jira assignment, weekly email.",
+      "version": "0.2.0"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# `sdlc ...` on Claude's PATH while the plugin is enabled. Runs the IDE-neutral core.
+exec python3 "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/core/sdlc.py" "$@"

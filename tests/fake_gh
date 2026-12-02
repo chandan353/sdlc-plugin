@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Stand-in for the GitHub CLI in tests: records calls and answers `pr view` / `pr create` like gh does.
+log="${FAKE_GH_LOG:-/tmp/fake_gh.log}"
+echo "gh $*" >> "$log"
+case "$1 $2" in
+  "pr view") [ -f "$log.url" ] && cat "$log.url" || exit 1 ;;
+  "pr create") n=$(( $(grep -c 'pr create' "$log") )); url="https://github.com/appzlogic/demo/pull/$n"
+               echo "$url" > "$log.url"; echo "$url" ;;
+  "pr edit") ;;
+  *) ;;
+esac

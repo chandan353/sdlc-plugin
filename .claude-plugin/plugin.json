@@ -1,0 +1,16 @@
+{
+  "name": "sdlc",
+  "version": "0.13.0",
+  "description": "Guided, workflow-based SDLC for Claude Code (rules also enforced for any AI tool through git hooks and a PR check): requirements, scope guards, test-first scenarios, safe .env handling and Jira ticket-to-PR autopilot.",
+  "author": {
+    "name": "Appzlogic"
+  },
+  "license": "UNLICENSED",
+  "keywords": [
+    "sdlc",
+    "requirements",
+    "workflow",
+    "guardrails",
+    "jira"
+  ]
+}

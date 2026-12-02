@@ -1,0 +1,74 @@
+{
+  "id": "bugfix",
+  "title": "Bugfix",
+  "menu": {"group": "change", "label": "Fix a bug",
+           "description": "Reproduce it, find the root cause, prove it with a failing test, fix, verify, open the PR, review it"},
+  "inputs": {"ticket": "optional Jira key (a Bug); without one the bug is tracked as a REQ-xxx requirement"},
+  "steps": [
+    {
+      "id": "reproduce", "title": "Reproduce the bug",
+      "skills": ["requirement-tracking", "debugging-root-cause"],
+      "interactive": true,
+      "do": "With a Jira key: `sdlc pick <KEY>`. Without one: `sdlc list` to avoid duplicates, then `sdlc new \"<short title>\" --type bug`. Reproduce the bug yourself (run the failing request, command or test) and write the exact steps, expected vs actual and the error output under '## Reproduction' in the requirement (add the section if the ticket file lacks it). Write the acceptance criteria: AC1 the correct behaviour, AC2 the neighbouring behaviour that must not change. If you can't reproduce it, say so and ask the user for what's missing instead of guessing.",
+      "questions": ["What happens, and what should happen instead?", "Exact steps, input or account to reproduce it? Which environment?", "Since when (a release, a deploy, a data change)?"],
+      "outputs": ["requirement with Reproduction and acceptance criteria"],
+      "allowed": ["read", "edit:sdlc"],
+      "exit": [{"check": "requirement_exists"}, {"check": "acs_min", "n": 1},
+               {"check": "doc_section_filled", "path": ".sdlc/requirements/{req}.md", "section": "Reproduction"}]
+    },
+    {
+      "id": "root-cause", "title": "Find the root cause",
+      "skills": ["debugging-root-cause", "planning-and-risk"],
+      "do": "Read code, logs and history only; no source edits in this step. Trace the failure to the line that is wrong and explain why (`git log -L` / `git blame` help). Write '## Root cause' in the requirement with file:line and the planned fix, set the narrowest `scope:` and `protected:`, and run `sdlc risk {req}`.",
+      "outputs": ["Root cause with file:line", "narrow scope", "risk tier"],
+      "allowed": ["read", "edit:sdlc"],
+      "exit": [{"check": "doc_section_filled", "path": ".sdlc/requirements/{req}.md", "section": "Root cause"},
+               {"check": "scope_set"}],
+      "gates": [
+        {"id": "fix-plan", "type": "human-approve", "when": {"risk": ["high"], "autopilot": false},
+         "what": "the reproduction, the root cause with file:line, the planned fix, the scope and the risk tier with the files that caused it"},
+        {"id": "risk", "type": "risk-gate"}
+      ]
+    },
+    {
+      "id": "failing-test", "title": "Prove it with a failing test",
+      "skills": ["scenarios", "test-first-implementation"],
+      "do": "`sdlc start {req} --branch` (creates a fix/ branch). Write a scenario for the bug in .sdlc/scenarios/{req}.feature and a regression test that references it ({req}:S1). Run it and confirm it fails with the same error as the reproduction.",
+      "outputs": ["a regression test that fails for the reported reason"],
+      "allowed": ["read", "edit:sdlc", "edit:tests"],
+      "exit": [{"check": "requirement_active"}, {"check": "scenarios_covered"},
+               {"check": "command", "run": "{test_command}", "expect_fail": true}]
+    },
+    {
+      "id": "fix", "title": "Fix it",
+      "skills": ["test-first-implementation"],
+      "do": "Make the smallest change that fixes the root cause (not the symptom), inside scope. Don't refactor on the way; note follow-ups under Handoff. Commit: `fix(scope): {req} summary`.",
+      "allowed": ["read", "edit:sdlc", "edit:tests", "edit:scope", "git:commit"],
+      "exit": [{"check": "command", "run": "{test_command}"}]
+    },
+    {
+      "id": "verify", "title": "Verify",
+      "skills": ["verification"], "agents": ["requirement-verifier"],
+      "do": "Rerun the reproduction steps and confirm the bug is gone. Run the full test suite, lint and build (fix and retry at most 3 times, then `sdlc escalate {req}`). Run the requirement-verifier agent. Tick only verified criteria with `sdlc check`. Update any doc the fix made stale and `sdlc docs touch <doc>`. Write the Handoff, including the root cause in one line.",
+      "allowed": ["read", "edit:sdlc", "edit:tests", "edit:scope", "git:commit"],
+      "exit": [{"check": "all_acs_ticked"}, {"check": "scenarios_covered"}, {"check": "handoff_updated"},
+               {"check": "docs_current"},
+               {"check": "command", "run": "{test_command}"}, {"check": "command", "run": "{lint_command}"},
+               {"check": "command", "run": "{build_command}"}]
+    },
+    {
+      "id": "ship", "title": "Open the pull request",
+      "skills": ["pr-and-jira-handoff"],
+      "do": "`sdlc ship {req}` re-verifies, pushes the branch, opens the PR and updates Jira. Report the PR link, the root cause, the risk tier and what to look at in review.",
+      "allowed": ["read", "edit:sdlc", "git:commit"],
+      "exit": [{"check": "file_contains", "path": ".sdlc/requirements/{req}.md", "regex": "^status:\\s*in-review"}]
+    },
+    {
+      "id": "review", "title": "Review the pull request",
+      "skills": ["pr-review"],
+      "do": "Review the PR the way a reviewer would, before a person spends time on it. Follow the pr-review skill: run the built-in code review on the PR (`/code-review --comment`), and for medium or high risk also `/security-review`. Fix the important findings that are inside the scope (at most 2 rounds), commit, and run `sdlc ship {req}` again to push and update the PR. Then record it: `sdlc review record {req} --found N --important N --fixed N --rounds N` (or `--waive \"reason\"` when no review can run). Anything important left open goes in the PR as a comment for the human reviewer.",
+      "allowed": ["read", "edit:sdlc", "edit:tests", "edit:scope", "git:commit"],
+      "exit": [{"check": "review_recorded"}]
+    }
+  ]
+}

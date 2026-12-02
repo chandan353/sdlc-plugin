@@ -1,0 +1,179 @@
+{
+  "id": "hotfix",
+  "title": "Hotfix",
+  "menu": {
+    "group": "change",
+    "label": "Hotfix production",
+    "description": "Urgent fix on a hotfix/ branch from the production branch: reproduce, approved plan, fix, verify, approved PR, review"
+  },
+  "inputs": {
+    "ticket": "optional Jira key"
+  },
+  "steps": [
+    {
+      "id": "reproduce",
+      "title": "Reproduce and find the cause",
+      "skills": [
+        "debugging-root-cause",
+        "requirement-tracking"
+      ],
+      "interactive": true,
+      "do": "With a Jira key: `sdlc pick <KEY>`. Without one: `sdlc new \"<short title>\" --type hotfix`. Reproduce the failure against what production runs (the primary branch), write '## Reproduction' and '## Root cause' (file:line) in the requirement, AC1 for the correct behaviour, AC2 for what must keep working, and the narrowest `scope:`. Then `sdlc risk {req}`.",
+      "questions": [
+        "What is broken in production, for whom, since when?",
+        "How bad is it (outage, data, money) and is there a workaround?"
+      ],
+      "outputs": [
+        "requirement with Reproduction, Root cause, criteria and a minimal scope"
+      ],
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "requirement_exists"
+        },
+        {
+          "check": "acs_min",
+          "n": 1
+        },
+        {
+          "check": "doc_section_filled",
+          "path": ".sdlc/requirements/{req}.md",
+          "section": "Reproduction"
+        },
+        {
+          "check": "doc_section_filled",
+          "path": ".sdlc/requirements/{req}.md",
+          "section": "Root cause"
+        },
+        {
+          "check": "scope_set"
+        }
+      ],
+      "gates": [
+        {
+          "id": "fix-plan",
+          "type": "human-approve",
+          "what": "the reproduction, the root cause with file:line, the smallest fix you propose, the scope and the risk tier"
+        }
+      ]
+    },
+    {
+      "id": "fix",
+      "title": "Fix on a hotfix branch",
+      "skills": [
+        "test-first-implementation"
+      ],
+      "do": "`sdlc start {req} --branch` creates hotfix/{req}-... from the primary (production) branch. Add a regression test for the reproduction (reference {req}:S1 and add the scenario to .sdlc/scenarios/{req}.feature), then the smallest fix. No refactoring, no unrelated changes. Commit: `fix(scope): {req} summary`.",
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "edit:tests",
+        "edit:scope",
+        "git:commit"
+      ],
+      "exit": [
+        {
+          "check": "requirement_active"
+        },
+        {
+          "check": "scenarios_covered"
+        },
+        {
+          "check": "command",
+          "run": "{test_command}"
+        }
+      ]
+    },
+    {
+      "id": "verify",
+      "title": "Verify",
+      "skills": [
+        "verification"
+      ],
+      "agents": [
+        "requirement-verifier"
+      ],
+      "do": "Rerun the reproduction and confirm the fix. Full tests, lint and build. Tick verified criteria with `sdlc check`. Write the Handoff: root cause, fix, how it was verified, and the follow-up to merge the primary branch back into the integration branch if there is one.",
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "edit:tests",
+        "edit:scope",
+        "git:commit"
+      ],
+      "exit": [
+        {
+          "check": "all_acs_ticked"
+        },
+        {
+          "check": "scenarios_covered"
+        },
+        {
+          "check": "handoff_updated"
+        },
+        {
+          "check": "command",
+          "run": "{test_command}"
+        },
+        {
+          "check": "command",
+          "run": "{lint_command}"
+        },
+        {
+          "check": "command",
+          "run": "{build_command}"
+        }
+      ]
+    },
+    {
+      "id": "ship",
+      "title": "Open the pull request",
+      "skills": [
+        "pr-and-jira-handoff"
+      ],
+      "do": "After approval, `sdlc ship {req}` opens the PR into the primary branch and updates Jira. Report the PR link and remind the user: deploy and merging back into the integration branch (if any) are theirs.",
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "git:commit"
+      ],
+      "exit": [
+        {
+          "check": "file_contains",
+          "path": ".sdlc/requirements/{req}.md",
+          "regex": "^status:\\s*in-review"
+        }
+      ],
+      "gates": [
+        {
+          "id": "ship",
+          "type": "human-approve",
+          "what": "the diff summary (files and lines), test/lint/build results, each criterion with its evidence, and the PR target branch"
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "title": "Review the pull request",
+      "skills": [
+        "pr-review"
+      ],
+      "do": "Review the PR the way a reviewer would, before a person spends time on it. Follow the pr-review skill: run the built-in code review on the PR (`/code-review --comment`), and for medium or high risk also `/security-review`. Fix the important findings that are inside the scope (at most 2 rounds), commit, and run `sdlc ship {req}` again to push and update the PR. Then record it: `sdlc review record {req} --found N --important N --fixed N --rounds N` (or `--waive \"reason\"` when no review can run). Anything important left open goes in the PR as a comment for the human reviewer.",
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "edit:tests",
+        "edit:scope",
+        "git:commit"
+      ],
+      "exit": [
+        {
+          "check": "review_recorded"
+        }
+      ]
+    }
+  ]
+}

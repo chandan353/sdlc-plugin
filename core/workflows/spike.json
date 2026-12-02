@@ -1,0 +1,102 @@
+{
+  "id": "spike",
+  "title": "Spike",
+  "menu": {
+    "group": "extras",
+    "label": "Research a question (spike)",
+    "description": "Time-boxed research with no production code: question, research, findings and a recommendation, review"
+  },
+  "steps": [
+    {
+      "id": "question",
+      "title": "Frame the question",
+      "skills": [
+        "spike-research"
+      ],
+      "interactive": true,
+      "do": "`sdlc new \"<the question>\" --type spike`. In the requirement write the context, one acceptance criterion per question to answer, the options to compare, and the time-box under Out of scope.",
+      "questions": [
+        "What decision does this research feed?",
+        "Which options are on the table, and what would rule one out?",
+        "How much time is it worth?"
+      ],
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "requirement_exists"
+        },
+        {
+          "check": "acs_min",
+          "n": 1
+        }
+      ]
+    },
+    {
+      "id": "research",
+      "title": "Research",
+      "skills": [
+        "spike-research"
+      ],
+      "do": "Read the code, docs and sources; try things in throwaway files under .sdlc/spikes/{req}/ only (no production code). Keep notes in .sdlc/spikes/{req}.md under '## Findings' with evidence: commands, numbers, links, file paths. Stop at the time-box and say what is left.",
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "doc_section_filled",
+          "path": ".sdlc/spikes/{req}.md",
+          "section": "Findings"
+        }
+      ]
+    },
+    {
+      "id": "recommend",
+      "title": "Recommend",
+      "skills": [
+        "spike-research"
+      ],
+      "do": "Add '## Recommendation' to .sdlc/spikes/{req}.md: the option you recommend, why, the trade-offs and the next steps (as follow-up requirements). If it decides something lasting, write an ADR in .sdlc/decisions/ from 0000-template.md. Tick each answered question with `sdlc check {req} ACn`.",
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "doc_section_filled",
+          "path": ".sdlc/spikes/{req}.md",
+          "section": "Recommendation"
+        },
+        {
+          "check": "all_acs_ticked"
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "title": "Review the findings",
+      "do": "Show the user the findings and the recommendation (from the file), ask for approval, then `sdlc done {req}`.",
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "file_contains",
+          "path": ".sdlc/requirements/{req}.md",
+          "regex": "^status:\\s*done"
+        }
+      ],
+      "gates": [
+        {
+          "id": "findings",
+          "type": "human-approve",
+          "what": "the questions, the findings with their evidence, the recommendation and the proposed next steps"
+        }
+      ]
+    }
+  ]
+}

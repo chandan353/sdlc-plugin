@@ -1,0 +1,186 @@
+{
+  "id": "refactor",
+  "title": "Refactor",
+  "menu": {
+    "group": "extras",
+    "label": "Refactor",
+    "description": "Change structure without changing behaviour: pin behaviour with tests, refactor in small steps, update the docs"
+  },
+  "steps": [
+    {
+      "id": "analyse",
+      "title": "Analyse and plan",
+      "skills": [
+        "safe-refactoring",
+        "codebase-analysis",
+        "planning-and-risk"
+      ],
+      "do": "`sdlc new \"<short title>\" --type refactor`. Read the code to change and everything that calls it. In the requirement write the goal (what gets better and how you'll know), AC1 'behaviour is unchanged: all existing and characterisation tests pass', the steps you'll take, the narrowest `scope:` (source only) and `protected:`. Run `sdlc risk {req}`.",
+      "questions": [
+        "What hurts today (duplication, a slow change, a bug magnet)?",
+        "What must not change (APIs, data formats, performance)?"
+      ],
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "requirement_exists"
+        },
+        {
+          "check": "acs_min",
+          "n": 1
+        },
+        {
+          "check": "scope_set"
+        }
+      ],
+      "gates": [
+        {
+          "id": "plan",
+          "type": "human-approve",
+          "when": {
+            "risk": [
+              "medium",
+              "high",
+              "unknown"
+            ],
+            "autopilot": false
+          },
+          "what": "the goal, the steps, the scope and protected paths, the callers affected and the risk tier"
+        },
+        {
+          "id": "risk",
+          "type": "risk-gate"
+        }
+      ]
+    },
+    {
+      "id": "characterise",
+      "title": "Pin the behaviour with tests",
+      "skills": [
+        "safe-refactoring",
+        "scenarios"
+      ],
+      "do": "`sdlc start {req} --branch`. Write scenarios for the current behaviour in .sdlc/scenarios/{req}.feature and characterisation tests that reference them ({req}:S1), covering the code you will move. They must PASS now, against the unchanged code. Commit them first: `test(scope): {req} characterise ...`.",
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "edit:tests",
+        "git:commit"
+      ],
+      "exit": [
+        {
+          "check": "requirement_active"
+        },
+        {
+          "check": "scenarios_covered"
+        },
+        {
+          "check": "command",
+          "run": "{test_command}"
+        }
+      ]
+    },
+    {
+      "id": "refactor",
+      "title": "Refactor in small steps",
+      "skills": [
+        "safe-refactoring"
+      ],
+      "do": "One small change at a time (rename, extract, move, inline), run the tests after each, commit each green step: `refactor(scope): {req} ...`. Tests are read-only in this step: if one needs to change, the behaviour changed, so stop and tell the user.",
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "edit:scope",
+        "git:commit"
+      ],
+      "exit": [
+        {
+          "check": "command",
+          "run": "{test_command}"
+        }
+      ]
+    },
+    {
+      "id": "verify",
+      "title": "Verify",
+      "skills": [
+        "verification"
+      ],
+      "agents": [
+        "requirement-verifier"
+      ],
+      "do": "Full tests, lint and build. Check callers outside the scope still compile and pass. Tick verified criteria with `sdlc check`.",
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "edit:scope",
+        "git:commit"
+      ],
+      "exit": [
+        {
+          "check": "all_acs_ticked"
+        },
+        {
+          "check": "scenarios_covered"
+        },
+        {
+          "check": "command",
+          "run": "{test_command}"
+        },
+        {
+          "check": "command",
+          "run": "{lint_command}"
+        },
+        {
+          "check": "command",
+          "run": "{build_command}"
+        }
+      ]
+    },
+    {
+      "id": "docs",
+      "title": "Update the docs",
+      "skills": [
+        "documentation-writing"
+      ],
+      "do": "Update .sdlc/architecture.md and .sdlc/conventions.md where the structure or a pattern changed (new module boundaries, a pattern to use from now on), then `sdlc docs touch <doc>`. Record a lasting design choice as an ADR in .sdlc/decisions/. Write the Handoff.",
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "edit:docs",
+        "git:commit"
+      ],
+      "exit": [
+        {
+          "check": "docs_current"
+        },
+        {
+          "check": "handoff_updated"
+        }
+      ]
+    },
+    {
+      "id": "ship",
+      "title": "Open the pull request",
+      "skills": [
+        "pr-and-jira-handoff"
+      ],
+      "do": "`sdlc ship {req}`. Report the PR link and what a reviewer should check (the steps, that no test changed).",
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "git:commit"
+      ],
+      "exit": [
+        {
+          "check": "file_contains",
+          "path": ".sdlc/requirements/{req}.md",
+          "regex": "^status:\\s*in-review"
+        }
+      ]
+    }
+  ]
+}

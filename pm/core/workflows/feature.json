@@ -1,0 +1,241 @@
+{
+  "id": "feature",
+  "title": "Feature",
+  "menu": {
+    "group": "new",
+    "label": "Build a feature",
+    "description": "From a Jira ticket or an idea: plan, tests first, build, verify, open the PR, review it"
+  },
+  "inputs": {
+    "ticket": "optional Jira key; without one the work is tracked as a REQ-xxx requirement"
+  },
+  "steps": [
+    {
+      "id": "intake",
+      "title": "Capture the requirement",
+      "skills": [
+        "requirement-tracking",
+        "pr-and-jira-handoff"
+      ],
+      "do": "With a Jira key: `sdlc pick <KEY>` (if it prints READY NO, follow the pr-and-jira-handoff skill: propose criteria, escalate, stop). Without one: `sdlc list` to avoid duplicates, then `sdlc new \"<short title>\"` and write the Context and testable acceptance criteria with the user.",
+      "questions": [
+        "What should change, and for whom?",
+        "How will we know it works (acceptance criteria)?"
+      ],
+      "outputs": [
+        ".sdlc/requirements/<id>.md with Context and acceptance criteria"
+      ],
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "requirement_exists"
+        },
+        {
+          "check": "acs_min",
+          "n": 1
+        }
+      ],
+      "interactive": true
+    },
+    {
+      "id": "plan",
+      "title": "Plan scope and scenarios",
+      "skills": [
+        "planning-and-risk",
+        "scenarios"
+      ],
+      "agents": [
+        "requirement-analyst"
+      ],
+      "do": "Read the code involved. Set the narrowest `scope:` and `protected:` in the requirement (in a workspace, globs start with the repo folder, e.g. `backend/src/**`, `frontend/src/**`; that decides which repos get the branch and a PR), make every criterion testable, and write .sdlc/scenarios/{req}.feature with one scenario per behaviour. Then run `sdlc risk {req}`.",
+      "outputs": [
+        "scope and protected paths",
+        "scenarios covering every acceptance criterion",
+        "risk tier"
+      ],
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "scope_set"
+        },
+        {
+          "check": "file_exists",
+          "path": ".sdlc/scenarios/{req}.feature"
+        }
+      ],
+      "gates": [
+        {
+          "id": "plan",
+          "type": "human-approve",
+          "when": {
+            "risk": [
+              "medium",
+              "high",
+              "unknown"
+            ],
+            "autopilot": false
+          },
+          "what": "the acceptance criteria, scope and protected paths, scenarios, and the risk tier with the files that caused it"
+        },
+        {
+          "id": "risk",
+          "type": "risk-gate"
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "title": "Write failing tests",
+      "skills": [
+        "scenarios",
+        "test-first-implementation"
+      ],
+      "do": "`sdlc start {req} --branch`, then one test per scenario that references it ({req}:S1). Run them and confirm they fail for the right reason.",
+      "outputs": [
+        "a failing test per scenario"
+      ],
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "edit:tests"
+      ],
+      "exit": [
+        {
+          "check": "requirement_active"
+        },
+        {
+          "check": "scenarios_covered"
+        },
+        {
+          "check": "command",
+          "run": "{test_command}",
+          "expect_fail": true
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "title": "Make the tests pass",
+      "skills": [
+        "test-first-implementation"
+      ],
+      "do": "Implement the minimum code to pass each scenario's test, inside scope. Commit as you go: `type(scope): {req} summary`.",
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "edit:tests",
+        "edit:scope",
+        "git:commit"
+      ],
+      "exit": [
+        {
+          "check": "command",
+          "run": "{test_command}"
+        }
+      ]
+    },
+    {
+      "id": "verify",
+      "title": "Verify",
+      "skills": [
+        "verification"
+      ],
+      "agents": [
+        "requirement-verifier"
+      ],
+      "do": "Run the full test suite, lint and build (fix and retry at most 3 times, then `sdlc escalate {req}`). Run the requirement-verifier agent. Tick only verified criteria with `sdlc check`. If the change altered the architecture, conventions or test setup, update that .sdlc doc and run `sdlc docs touch <doc>`. Write the Handoff.",
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "edit:tests",
+        "edit:scope",
+        "git:commit"
+      ],
+      "exit": [
+        {
+          "check": "all_acs_ticked"
+        },
+        {
+          "check": "scenarios_covered"
+        },
+        {
+          "check": "handoff_updated"
+        },
+        {
+          "check": "docs_current"
+        },
+        {
+          "check": "command",
+          "run": "{test_command}"
+        },
+        {
+          "check": "command",
+          "run": "{lint_command}"
+        },
+        {
+          "check": "command",
+          "run": "{build_command}"
+        }
+      ]
+    },
+    {
+      "id": "ship",
+      "title": "Open the pull request",
+      "skills": [
+        "pr-and-jira-handoff"
+      ],
+      "do": "`sdlc ship {req}` re-verifies, pushes the branch, opens the PR and updates Jira. Report the PR link, the risk tier and what to look at in review.",
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "git:commit"
+      ],
+      "exit": [
+        {
+          "check": "file_contains",
+          "path": ".sdlc/requirements/{req}.md",
+          "regex": "^status:\\s*in-review"
+        }
+      ],
+      "gates": [
+        {
+          "id": "ship",
+          "type": "human-approve",
+          "when": {
+            "risk": [
+              "high"
+            ],
+            "autopilot": false
+          },
+          "what": "each criterion with its evidence, test/lint/build results, changed files, files outside scope and new env keys"
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "title": "Review the pull request",
+      "skills": [
+        "pr-review"
+      ],
+      "do": "Review the PR the way a reviewer would, before a person spends time on it. Follow the pr-review skill: run the built-in code review on the PR (`/code-review --comment`), and for medium or high risk also `/security-review`. Fix the important findings that are inside the scope (at most 2 rounds), commit, and run `sdlc ship {req}` again to push and update the PR. Then record it: `sdlc review record {req} --found N --important N --fixed N --rounds N` (or `--waive \"reason\"` when no review can run). Anything important left open goes in the PR as a comment for the human reviewer.",
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "edit:tests",
+        "edit:scope",
+        "git:commit"
+      ],
+      "exit": [
+        {
+          "check": "review_recorded"
+        }
+      ]
+    }
+  ]
+}

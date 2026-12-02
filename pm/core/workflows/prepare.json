@@ -1,0 +1,256 @@
+{
+  "id": "prepare",
+  "title": "Prepare",
+  "menu": {
+    "group": "extras",
+    "label": "Prepare the project for the local assistant",
+    "description": "Pre-start pack: index the code, write a card per file, module summaries, API contract, recipes and a self-test, so small local models can work without reading everything"
+  },
+  "steps": [
+    {
+      "id": "scan",
+      "title": "Scan and choose what to index",
+      "skills": [
+        "project-pack"
+      ],
+      "interactive": true,
+      "do": "If .sdlc/project.md is missing, run `sdlc docs init` first. Run `sdlc workspace list` (in a workspace, confirm each repo's role). Run `sdlc prepare scan --write-ignore`, then show the user per repo: how many files will be indexed, by folder, and the proposed .sdlc/pack/ignore (loose root scripts, generated files, big files). Edit the ignore file with their answers, then run `sdlc prepare index`.",
+      "questions": [
+        "Is the proposed ignore list right? Anything else to leave out (old scripts, generated code, vendored files)?",
+        "In a workspace: what is each repo's role (API, web, admin, mobile, shared)?"
+      ],
+      "outputs": [
+        ".sdlc/pack/ignore (each repo)",
+        "the search index"
+      ],
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "sdlc",
+          "args": [
+            "prepare",
+            "status",
+            "--check",
+            "index"
+          ]
+        }
+      ],
+      "gates": [
+        {
+          "id": "pack-scope",
+          "type": "human-approve",
+          "what": "the per-repo file counts from `sdlc prepare scan` and each .sdlc/pack/ignore file"
+        }
+      ]
+    },
+    {
+      "id": "facts",
+      "title": "Facts from the code",
+      "skills": [
+        "project-pack",
+        "codebase-analysis"
+      ],
+      "do": "Write the parts that come straight from code, not from old docs: .sdlc/pack/contracts/api.md (one row per endpoint: method, path, handler file:line, data models, auth, and the files in other repos that call it; find callers with `sdlc prepare search`), .sdlc/data-model.md (models, key fields, relations, from the schema), and .sdlc/testing.md 'Frameworks and commands' after actually running each repo's test command. Follow the project-pack skill for formats and size limits.",
+      "outputs": [
+        ".sdlc/pack/contracts/api.md",
+        ".sdlc/data-model.md",
+        ".sdlc/testing.md"
+      ],
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "file_exists",
+          "path": ".sdlc/pack/contracts/api.md"
+        },
+        {
+          "check": "file_exists",
+          "path": ".sdlc/data-model.md"
+        },
+        {
+          "check": "doc_section_filled",
+          "path": ".sdlc/testing.md",
+          "section": "Frameworks and commands"
+        }
+      ]
+    },
+    {
+      "id": "cards",
+      "title": "A card for every file",
+      "skills": [
+        "project-pack"
+      ],
+      "do": "Loop until none are left: `sdlc prepare cards --missing --limit 15`, then for each file `sdlc prepare card PATH --write` (the skeleton lists functions with line ranges, imports, users, tests and risk), read the file, and replace every TODO with one plain line. Then `sdlc prepare cards --todo` and finish those. Work module by module so related files are read together. Never copy secret values into a card.",
+      "outputs": [
+        ".sdlc/pack/files/** (one card per source file, no TODO)"
+      ],
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "sdlc",
+          "args": [
+            "prepare",
+            "status",
+            "--check",
+            "cards"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "summaries",
+      "title": "Module summaries and the big picture",
+      "skills": [
+        "project-pack"
+      ],
+      "do": "Write .sdlc/pack/modules/<folder>.md for every folder with code (use 'root.md' for the repo root), from its cards. Then write or rewrite .sdlc/architecture.md, .sdlc/conventions.md, .sdlc/project.md and .sdlc/glossary.md from the cards, inside the size limits. Compare them with any existing ARCHITECTURE.md, README, plans and old .sdlc docs, and list every mismatch (doc says X, code shows Y, file) in .sdlc/pack/mismatches.md. Ask the user only what the code can't answer (goal, users, domain words). Run `sdlc docs touch` on each doc you rewrote.",
+      "questions": [
+        "Domain words a newcomer would get wrong (for the glossary)",
+        "For each mismatch: fix the old doc now, or only flag it?"
+      ],
+      "outputs": [
+        ".sdlc/pack/modules/*.md",
+        ".sdlc/architecture.md",
+        ".sdlc/conventions.md",
+        ".sdlc/project.md",
+        ".sdlc/glossary.md",
+        ".sdlc/pack/mismatches.md"
+      ],
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "interactive": true,
+      "exit": [
+        {
+          "check": "sdlc",
+          "args": [
+            "prepare",
+            "status",
+            "--check",
+            "modules"
+          ]
+        },
+        {
+          "check": "file_exists",
+          "path": ".sdlc/pack/mismatches.md"
+        },
+        {
+          "check": "doc_section_filled",
+          "path": ".sdlc/architecture.md",
+          "section": "Overview"
+        },
+        {
+          "check": "doc_section_filled",
+          "path": ".sdlc/project.md",
+          "section": "Goal"
+        }
+      ]
+    },
+    {
+      "id": "recipes",
+      "title": "Recipes for common jobs",
+      "skills": [
+        "project-pack"
+      ],
+      "do": "Read `git log` and the .sdlc requirements to see how changes were really made here, then write 4 to 6 recipes in .sdlc/pack/recipes/ (e.g. add-api-endpoint.md, add-admin-page.md, add-email-template.md): numbered steps naming the exact files, the pattern to copy (file:line), and the test to add. Each must be followable by a small model with no other context.",
+      "questions": [
+        "Which jobs come up most often on this project?"
+      ],
+      "outputs": [
+        ".sdlc/pack/recipes/*.md"
+      ],
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "files_min",
+          "path": ".sdlc/pack/recipes/*.md",
+          "n": 3
+        }
+      ]
+    },
+    {
+      "id": "selftest",
+      "title": "Index and self-test",
+      "skills": [
+        "project-pack"
+      ],
+      "do": "Run `sdlc prepare index` (cards and docs are searchable too). Write 10 questions a developer would ask, each with the files that answer it, in .sdlc/pack/selftest.md as `- <question> -> path/a.js, path/b.js` (paths as `sdlc prepare search` prints them). Run `sdlc prepare selftest`. For each miss, improve the card or module summary that should have matched (not the question), re-index and run it again until at least 8 of 10 pass.",
+      "outputs": [
+        ".sdlc/pack/selftest.md",
+        "self-test of 80% or better"
+      ],
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "sdlc",
+          "args": [
+            "prepare",
+            "status",
+            "--check",
+            "all"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "title": "Review the pack",
+      "do": "Run `sdlc prepare status`. Show the user .sdlc/project.md, .sdlc/glossary.md, .sdlc/pack/mismatches.md, the recipe titles with their steps, two sample cards from risky files, and the self-test result, then ask for approval.",
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "sdlc",
+          "args": [
+            "prepare",
+            "status",
+            "--check",
+            "all"
+          ]
+        }
+      ],
+      "gates": [
+        {
+          "id": "pack",
+          "type": "human-approve",
+          "what": "project.md, glossary.md, the mismatch list, the recipes, two cards from high-risk files and the self-test score"
+        }
+      ]
+    },
+    {
+      "id": "commit",
+      "title": "Commit the pack",
+      "do": "Create a `chore/pre-start-pack` branch (in a workspace: in each repo that got files, plus this folder if it is a git repo) and commit the .sdlc docs and .sdlc/pack (the index/ folder is git-ignored) with `chore: pre-start pack for the local assistant`. Tell the user to open the PR, and that `sdlc prepare update` keeps the pack current after each pull.",
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "git:commit"
+      ],
+      "exit": [
+        {
+          "check": "committed",
+          "paths": [
+            ".sdlc"
+          ]
+        }
+      ]
+    }
+  ]
+}

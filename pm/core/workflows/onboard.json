@@ -1,0 +1,207 @@
+{
+  "id": "onboard",
+  "title": "Onboard",
+  "menu": {
+    "group": "extras",
+    "label": "Onboard an existing repo",
+    "description": "Existing code: analyse it, fill the gaps with you, write the docs and standards, review, commit"
+  },
+  "steps": [
+    {
+      "id": "layout",
+      "title": "Project layout",
+      "skills": [
+        "codebase-analysis"
+      ],
+      "do": "Run `sdlc workspace list`. If this folder holds several git repos (frontend, backend, services), confirm each one with the user and register it: `sdlc workspace add NAME PATH --primary <branch> --test-cmd \"...\"`. Then run `sdlc docs init` to create CLAUDE.md and the .sdlc docs from the templates. Existing CLAUDE.md content is kept; a Project docs section is appended.",
+      "questions": [
+        "Is this one repository, or several repos (frontend, backend, services) worked on as one project?",
+        "Should workflow state and token usage be committed with the project (shared with the team, recommended) or kept on this machine only?"
+      ],
+      "outputs": [
+        "workspace repos registered (if any)",
+        "CLAUDE.md and .sdlc/*.md created from the templates",
+        "the state tracking choice (used in the standards step)"
+      ],
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "file_exists",
+          "path": ".sdlc/project.md"
+        },
+        {
+          "check": "file_exists",
+          "path": "CLAUDE.md"
+        }
+      ],
+      "interactive": true
+    },
+    {
+      "id": "analyze",
+      "title": "Analyse the codebase",
+      "skills": [
+        "codebase-analysis"
+      ],
+      "do": "Follow the codebase-analysis skill: read the manifests, folder layout, entry points, tests, CI and git history, and write what the code shows into .sdlc/architecture.md, .sdlc/conventions.md and .sdlc/testing.md, citing files. Anything the code can't tell you becomes a question for the next step, not a guess. Write 'None found' where the code shows nothing (e.g. no CI), so the section is not left at TODO.",
+      "outputs": [
+        ".sdlc/architecture.md",
+        ".sdlc/conventions.md",
+        ".sdlc/testing.md",
+        "a list of open questions"
+      ],
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "doc_section_filled",
+          "path": ".sdlc/architecture.md",
+          "section": "Overview"
+        },
+        {
+          "check": "doc_section_filled",
+          "path": ".sdlc/conventions.md",
+          "section": "Style"
+        },
+        {
+          "check": "doc_section_filled",
+          "path": ".sdlc/testing.md",
+          "section": "Frameworks and commands"
+        },
+        {
+          "check": "doc_section_filled",
+          "path": ".sdlc/architecture.md",
+          "section": "Integrations"
+        },
+        {
+          "check": "doc_section_filled",
+          "path": ".sdlc/testing.md",
+          "section": "CI"
+        }
+      ]
+    },
+    {
+      "id": "interview",
+      "title": "Fill the gaps with the user",
+      "skills": [
+        "project-interview"
+      ],
+      "do": "Ask only what the analysis couldn't answer, in batches of 2 to 4 (AskUserQuestion where options fit): the open questions first, then project goal, users, non-goals, definition of done, risky areas and domain words. Write each batch into the docs straight away.",
+      "questions": [
+        "the open questions from the analysis",
+        "Batch (.sdlc/project.md): what is the project, who uses it, goals and non-goals, definition of done",
+        "Batch (.sdlc/architecture.md): which areas are risky to change, and why",
+        "Batch (.sdlc/glossary.md): domain words a new developer would get wrong"
+      ],
+      "outputs": [
+        ".sdlc/project.md filled in",
+        ".sdlc/architecture.md filled in",
+        ".sdlc/glossary.md started",
+        "CLAUDE.md first line"
+      ],
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "doc_section_filled",
+          "path": ".sdlc/project.md",
+          "section": "Goal"
+        },
+        {
+          "check": "doc_section_filled",
+          "path": ".sdlc/project.md",
+          "section": "Users"
+        },
+        {
+          "check": "doc_section_filled",
+          "path": ".sdlc/project.md",
+          "section": "Definition of done"
+        },
+        {
+          "check": "doc_section_filled",
+          "path": ".sdlc/architecture.md",
+          "section": "Overview"
+        },
+        {
+          "check": "doc_section_filled",
+          "path": ".sdlc/architecture.md",
+          "section": "Risky areas"
+        }
+      ],
+      "interactive": true
+    },
+    {
+      "id": "standards",
+      "title": "Branches, PRs, CI and Jira",
+      "skills": [
+        "project-standards"
+      ],
+      "do": "Follow the project-standards skill (detect first): propose the standards table, confirm, then run `sdlc setup --primary <b> --test-cmd ... --lint-cmd ... --build-cmd ... --state-tracking <committed|local> [--jira-url ... --jira-project ...]`. In a workspace run it once more per repo with `--repo NAME` and that repo's commands. Set `autopilot.risk_high`/`risk_medium` and `docs_map` (which paths, when changed, require which doc to be re-verified) in .sdlc/config.json. Fill 'Branches, commits and PRs' and 'Jira' in conventions.md and 'CI' in testing.md from the result.",
+      "outputs": [
+        ".sdlc/config.json",
+        ".github/pull_request_template.md",
+        ".github/workflows/ci.yml",
+        "docs/WORKFLOW.md",
+        "risk tiers and docs_map"
+      ],
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "standards_written"
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "title": "Review the docs",
+      "do": "Run `sdlc docs check` and fix anything left. Then show the user CLAUDE.md, each .sdlc doc (short excerpts), the config (branches, commands, risk tiers, state tracking) and the generated files, and ask for approval.",
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "docs_filled"
+        }
+      ],
+      "gates": [
+        {
+          "id": "onboard",
+          "type": "human-approve",
+          "what": "CLAUDE.md, the .sdlc docs, the config (branches, checks, risk tiers, state tracking) and the generated .github/ and docs/ files"
+        }
+      ]
+    },
+    {
+      "id": "commit",
+      "title": "Commit the setup",
+      "do": "Create a `chore/sdlc-setup` branch (in a workspace: in each repo that got files, plus this folder if it is a git repo), commit with `chore: set up SDLC kit`, and tell the user the human-only steps from the project-standards skill: JIRA_EMAIL/JIRA_API_TOKEN in their shell profile, branch protection, the Jira labels, and opening the PR.",
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "git:commit"
+      ],
+      "exit": [
+        {
+          "check": "committed",
+          "paths": [
+            "CLAUDE.md",
+            ".sdlc",
+            ".github",
+            "docs",
+            ".gitignore"
+          ]
+        }
+      ]
+    }
+  ]
+}

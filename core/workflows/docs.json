@@ -1,0 +1,110 @@
+{
+  "id": "docs",
+  "title": "Docs",
+  "menu": {
+    "group": "extras",
+    "label": "Write or update docs",
+    "description": "README, guides, API or project docs: scope the readers, write, check links and dates, open the PR"
+  },
+  "steps": [
+    {
+      "id": "scope",
+      "title": "Scope the docs",
+      "skills": [
+        "documentation-writing"
+      ],
+      "interactive": true,
+      "do": "`sdlc new \"<short title>\" --type docs --scope <globs, e.g. docs/** README.md>`. In the requirement write who reads it and one acceptance criterion per thing they must be able to do after reading.",
+      "questions": [
+        "Who reads this (new developer, API user, operator, end user)?",
+        "What must they be able to do after reading?"
+      ],
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "requirement_exists"
+        },
+        {
+          "check": "acs_min",
+          "n": 1
+        },
+        {
+          "check": "scope_set"
+        }
+      ]
+    },
+    {
+      "id": "write",
+      "title": "Write",
+      "skills": [
+        "documentation-writing"
+      ],
+      "do": "`sdlc start {req} --branch`. Write from the code as it is (check every command and path you mention by running or opening it). Commit: `docs(scope): {req} ...`.",
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "edit:docs",
+        "edit:scope",
+        "git:commit"
+      ],
+      "exit": [
+        {
+          "check": "requirement_active"
+        }
+      ]
+    },
+    {
+      "id": "verify",
+      "title": "Check links and dates",
+      "skills": [
+        "documentation-writing",
+        "verification"
+      ],
+      "do": "Fix broken relative links. Re-date docs that have a 'Last verified' line (`sdlc docs touch <doc>`). Read each acceptance criterion as the reader would and tick it with `sdlc check` only if the doc answers it. Write the Handoff.",
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "edit:docs",
+        "edit:scope",
+        "git:commit"
+      ],
+      "exit": [
+        {
+          "check": "md_links"
+        },
+        {
+          "check": "docs_dated"
+        },
+        {
+          "check": "all_acs_ticked"
+        },
+        {
+          "check": "handoff_updated"
+        }
+      ]
+    },
+    {
+      "id": "ship",
+      "title": "Open the pull request",
+      "skills": [
+        "pr-and-jira-handoff"
+      ],
+      "do": "`sdlc ship {req}`. Report the PR link.",
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "git:commit"
+      ],
+      "exit": [
+        {
+          "check": "file_contains",
+          "path": ".sdlc/requirements/{req}.md",
+          "regex": "^status:\\s*in-review"
+        }
+      ]
+    }
+  ]
+}

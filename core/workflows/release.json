@@ -1,0 +1,142 @@
+{
+  "id": "release",
+  "title": "Release",
+  "menu": {
+    "group": "extras",
+    "label": "Prepare a release",
+    "description": "Collect what changed since the last tag, write release notes, bump the version, approve, open the PR (tagging stays with you)"
+  },
+  "steps": [
+    {
+      "id": "collect",
+      "title": "Collect the changes",
+      "skills": [
+        "release-notes"
+      ],
+      "do": "Switch to the base branch (the integration branch if `.sdlc/config.json` sets one, else the primary branch) and bring it up to date (`git fetch`, `git status`). Run `sdlc release collect` (add `--since <tag>` to override the last tag). Check the list with the user: commits without a requirement, anything in review that should wait.",
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "file_exists",
+          "path": ".sdlc/releases/next.json"
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "title": "Write the release notes",
+      "skills": [
+        "release-notes"
+      ],
+      "do": "Edit .sdlc/releases/next.md for its readers: replace the Summary TODO, reword titles as user-facing outcomes, group or drop internal items, and spell out breaking changes with what users must do.",
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "doc_section_filled",
+          "path": ".sdlc/releases/next.md",
+          "section": "Summary"
+        }
+      ]
+    },
+    {
+      "id": "prepare",
+      "title": "Bump the version",
+      "skills": [
+        "release-notes"
+      ],
+      "questions": [
+        "Version: the suggested one from `sdlc release collect`, or another?"
+      ],
+      "do": "`sdlc release prepare <version>` creates the release requirement and branch, bumps the version files and puts the notes at the top of CHANGELOG.md. Review the diff, then commit: `chore(release): {req} v<version>`.",
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "edit:scope",
+        "git:commit"
+      ],
+      "exit": [
+        {
+          "check": "requirement_active"
+        },
+        {
+          "check": "file_contains",
+          "path": "CHANGELOG.md",
+          "regex": "^## v\\d"
+        },
+        {
+          "check": "committed",
+          "paths": [
+            "CHANGELOG.md",
+            "package.json",
+            "pyproject.toml",
+            "VERSION"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "approve",
+      "title": "Check and approve",
+      "skills": [
+        "verification"
+      ],
+      "do": "Run tests, lint and build. Tick AC1 and AC2 with `sdlc check {req}` after checking CHANGELOG.md and the version files. Then show the user the version, the notes and the checks and ask for approval.",
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "edit:scope",
+        "git:commit"
+      ],
+      "exit": [
+        {
+          "check": "all_acs_ticked"
+        },
+        {
+          "check": "command",
+          "run": "{test_command}"
+        },
+        {
+          "check": "command",
+          "run": "{lint_command}"
+        },
+        {
+          "check": "command",
+          "run": "{build_command}"
+        }
+      ],
+      "gates": [
+        {
+          "id": "release",
+          "type": "human-approve",
+          "what": "the version, the release notes as they appear in CHANGELOG.md, the requirements included, and the test/lint/build results"
+        }
+      ]
+    },
+    {
+      "id": "ship",
+      "title": "Open the release pull request",
+      "skills": [
+        "pr-and-jira-handoff"
+      ],
+      "do": "`sdlc ship {req}` opens the PR into the primary branch. Report the link and hand over what stays human: merging, then `git tag -a v<version>` and pushing the tag, publishing and deploying.",
+      "allowed": [
+        "read",
+        "edit:sdlc",
+        "git:commit"
+      ],
+      "exit": [
+        {
+          "check": "file_contains",
+          "path": ".sdlc/requirements/{req}.md",
+          "regex": "^status:\\s*in-review"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+[
+  {"key": "SHOP-1", "type": "Story", "priority": "High", "labels": ["ai-ready"],
+   "summary": "Show the order total including shipping",
+   "description": "Customers can't see what they will pay until checkout.\n\nAcceptance criteria\n- GET /orders/:id/total returns the item total plus shipping\n- Shipping is free when the item total is 50 or more\n- An unknown order id returns 404"},
+  {"key": "SHOP-2", "type": "Bug", "priority": "Medium", "labels": ["ai-ready"],
+   "summary": "Order total is wrong when prices are strings",
+   "description": "Prices sent as strings are concatenated.\n\nAcceptance criteria\n- [{price: \"10\"}, {price: \"5\"}] totals 15"},
+  {"key": "SHOP-3", "type": "Story", "priority": "Low", "labels": [],
+   "summary": "Make it better", "description": "Improve things."}
+]

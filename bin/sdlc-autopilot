@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Headless autopilot:  sdlc-autopilot AS-123   |   sdlc-autopilot next
+# Runs Claude Code non-interactively with a tight tool allowlist. The plugin's hooks still enforce every guard
+# (no pushes to protected branches, no merges, no .env access, scope limits).
+# Needs the sdlc plugin enabled for the repo, or SDLC_PLUGIN_DIR=/path/to/sdlc-plugin to load it for this run.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+TICKET="${1:?usage: sdlc-autopilot <TICKET|next>}"
+: "${JIRA_API_TOKEN:?export JIRA_API_TOKEN (and JIRA_EMAIL for Jira Cloud) first}"
+mkdir -p .sdlc/runs
+export SDLC_AUTOPILOT=1      # nobody can answer questions: approval gates go through Jira (sdlc escalate --plan)
+LOG=".sdlc/runs/$(date +%Y%m%d-%H%M%S)-${TICKET}.log"
+EXTRA=()
+[ -n "${SDLC_PLUGIN_DIR:-}" ] && EXTRA=(--plugin-dir "$SDLC_PLUGIN_DIR")
+ALLOWED='Read Edit Write Grep Glob Task Agent Skill
+ Bash(sdlc:*) Bash(git status:*) Bash(git diff:*) Bash(git log:*) Bash(git add:*)
+ Bash(git commit:*) Bash(git switch:*) Bash(git fetch:*) Bash(git show:*) Bash(git branch:*)
+ Bash(npm test:*) Bash(npm run:*) Bash(npm ci:*) Bash(npx jest:*) Bash(npx tsc:*) Bash(npx prisma generate:*)
+ Bash(node:*) Bash(ls:*) Bash(cat:*) Bash(grep:*) Bash(find:*) Bash(gh pr view:*)'
+claude -p "/sdlc:pick ${TICKET}" "${EXTRA[@]}" \
+  --permission-mode acceptEdits \
+  --allowedTools $ALLOWED \
+  --output-format text 2>&1 | tee "$LOG"
+echo "log: $LOG"
