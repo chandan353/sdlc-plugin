@@ -13,12 +13,21 @@ Needs: Python 3.10+ (standard library only), git, and Claude Code. `gh` and a Ji
 
 ```bash
 mkdir -p ~/projects/appzlogic && cd ~/projects/appzlogic
-git clone https://github.com/<org>/<repo>.git sdlc-plugin
+git clone https://github.com/chandan353/sdlc-plugin.git sdlc-plugin
 cd sdlc-plugin
 python3 -m unittest discover -s tests      # about 2 minutes; all should pass
 ```
 
 ## 2. Install the plugins in Claude Code
+
+Straight from GitHub (no clone needed):
+
+```text
+/plugin marketplace add chandan353/sdlc-plugin
+/plugin install sdlc@appzlogic
+```
+
+Or from your clone:
 
 ```text
 /plugin marketplace add ~/projects/appzlogic/sdlc-plugin
