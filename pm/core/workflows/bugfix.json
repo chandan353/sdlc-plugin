@@ -31,9 +31,16 @@
       ]
     },
     {
+      "id": "testcases", "title": "Write test cases",
+      "skills": ["test-cases"],
+      "do": "`sdlc testcases new {req}` writes .sdlc/testcases/{req}.md with one row per acceptance criterion. Fill in each test case in plain words: the criterion it proves, its type (positive, negative, edge or regression), the steps and the expected result, and which scenario or test will automate it (or `manual`). Add the negative and edge cases a tester would try: the reproduction becomes the regression case. Then `sdlc testcases check {req}`.",
+      "allowed": ["read", "edit:sdlc"],
+      "exit": [{"check": "testcases_written"}]
+    },
+    {
       "id": "failing-test", "title": "Prove it with a failing test",
       "skills": ["scenarios", "test-first-implementation"],
-      "do": "`sdlc start {req} --branch` (creates a fix/ branch). Write a scenario for the bug in .sdlc/scenarios/{req}.feature and a regression test that references it ({req}:S1). Run it and confirm it fails with the same error as the reproduction.",
+      "do": "`sdlc start {req} --branch` (creates a fix/ branch). Write a scenario for the bug in .sdlc/scenarios/{req}.feature and a regression test that references it ({req}:S1). Run it and confirm it fails with the same error as the reproduction. Automate every test case in .sdlc/testcases/{req}.md that isn't marked `manual`.",
       "outputs": ["a regression test that fails for the reported reason"],
       "allowed": ["read", "edit:sdlc", "edit:tests"],
       "exit": [{"check": "requirement_active"}, {"check": "scenarios_covered"},

@@ -8,6 +8,9 @@ import sys
 import tempfile
 import unittest
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tc_helper import write_testcases  # noqa: E402
+
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SDLC = os.path.join(PLUGIN, "core", "sdlc.py")
 
@@ -101,7 +104,14 @@ class TestBugfixWorkflow(Base):
         self.assertIn("not part of this step", out["hookSpecificOutput"]["permissionDecisionReason"])
         self.assertEqual(self.sdlc("workflow", "next", check=False).returncode, 1)
         self.edit_req("REQ-001", lambda t: t.replace("## Root cause\n", "## Root cause\nsrc/orders.js:3 sums strings\n"))
-        self.sdlc("workflow", "next")                                  # low risk: no gate -> failing-test
+        self.sdlc("workflow", "next")                                  # low risk: no gate -> testcases
+        r = self.sdlc("workflow", "next", check=False)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("testcases new REQ-001", r.stdout)
+        self.sdlc("testcases", "new", "REQ-001")
+        self.assertEqual(self.sdlc("testcases", "check", "REQ-001", check=False).returncode, 1)   # still "..."
+        write_testcases(self.dir, "REQ-001")
+        self.sdlc("workflow", "next")                                  # -> failing-test
         self.sdlc("start", "REQ-001", "--branch")
         self.assertEqual(self.git("branch", "--show-current"), "fix/REQ-001-total-is-wrong")
         self.write("tests/test_total.py", "# REQ-001:S1\n")
@@ -109,7 +119,7 @@ class TestBugfixWorkflow(Base):
         self.assertEqual(self.sdlc("workflow", "next", check=False).returncode, 1)
         self.write("src/fixed")
         out = self.sdlc("workflow", "next").stdout                     # -> verify
-        self.assertIn("step 5 of 7: Verify", out)
+        self.assertIn("step 6 of 8: Verify", out)
 
     def test_broken_runner_is_not_a_failing_test(self):
         self.sdlc("workflow", "start", "bugfix", "--ticket", "REQ-001", "--from", "failing-test")
@@ -144,11 +154,12 @@ class TestResumeAuto(Base):
         self.ready_req()
         self.sdlc("start", "REQ-001")
         self.write("tests/test_total.py", "# REQ-001:S1\n")
+        write_testcases(self.dir, "REQ-001")
         st = self.status()
         self.assertEqual(st["open_requirements"][0]["id"], "REQ-001")
         self.assertEqual(st["open_requirements"][0]["workflow"], "feature")
         out = self.sdlc("workflow", "start", "feature", "--ticket", "REQ-001", "--from", "auto").stdout
-        self.assertIn("step 4 of 7 · Make the tests pass", out)
+        self.assertIn("step 5 of 8 · Make the tests pass", out)
         self.assertEqual(self.status()["open_requirements"], [])
 
     def test_medium_risk_resumes_at_plan_for_approval(self):
@@ -156,7 +167,7 @@ class TestResumeAuto(Base):
         self.ready_req(scope="src/routes/**")
         self.sdlc("start", "REQ-001")
         out = self.sdlc("workflow", "start", "feature", "--ticket", "REQ-001", "--from", "auto").stdout
-        self.assertIn("step 2 of 7", out)
+        self.assertIn("step 2 of 8", out)
 
     def test_bug_suggests_bugfix(self):
         self.sdlc("new", "Broken", "--type", "bug")
@@ -165,7 +176,7 @@ class TestResumeAuto(Base):
     def test_draft_without_criteria_starts_at_intake(self):
         self.sdlc("new", "Idea")
         out = self.sdlc("workflow", "start", "feature", "--ticket", "REQ-001", "--from", "auto").stdout
-        self.assertIn("step 1 of 7", out)
+        self.assertIn("step 1 of 8", out)
 
 
 class TestAutopilotGates(Base):

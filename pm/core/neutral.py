@@ -285,6 +285,11 @@ def from_body(body):
     return (rid.group(0) if rid else None), acs, scope
 
 
+def body_testcases(body):
+    import testcases
+    return testcases.parse(pr_section(body, "Test cases"))
+
+
 def commit_agents(base, head, cwd):
     out = git("log", f"{base}..{head}", "--format=%(trailers:key=Agent,valueonly,separator=%x2C)", cwd=cwd)
     counts = {}
@@ -335,6 +340,16 @@ def check_pr(k, a):
     needs_tests = cfg["require_scenario_tests"] and rtype not in NO_TEST_TYPES and work
     add(None if not needs_tests else bool(tests), "Tests",
         f"{len(tests)} test file(s) changed" if tests else ("no test file changed" if needs_tests else "not required"))
+    if needs_tests and cfg.get("require_test_cases", True):
+        import testcases
+        if req:
+            tc_ok, tc_problems, tc_sum = testcases.check_req(k, req, cfg)
+        else:
+            tc_ok, tc_problems, tc_sum = testcases.check(body_testcases(body), [x["id"] for x in acs],
+                                                         cfg.get("require_negative_test_case", True))
+        add(tc_ok, "Test cases", tc_sum + ("" if tc_ok else ": " + "; ".join(tc_problems[:3])))
+    else:
+        add(None, "Test cases", "not required")
     secrets = [f for f in files if k.is_env_file(f) and not k.is_safe_env(f, cfg)]
     add(not secrets, "Secrets", ("env files in the diff: " + ", ".join(secrets)) if secrets else "no env files")
     agents = commit_agents(base, a.head, repo_dir)
@@ -429,7 +444,7 @@ CI_REVIEW = """
           comment-pr: true
 """
 
-VENDOR_FILES = ("sdlc.py", "workflow.py", "usage.py", "neutral.py")
+VENDOR_FILES = ("sdlc.py", "workflow.py", "usage.py", "neutral.py", "testcases.py")
 
 
 def cmd_ci(k, a):

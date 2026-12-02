@@ -83,6 +83,9 @@ DEFAULT_CONFIG = {
     "enforce_since": "",
     # false = scenarios without automated tests are reported but don't block `done`
     "require_scenario_tests": True,
+    # Written test cases (.sdlc/testcases/<REQ>.md) before the automated tests; checked at ship and in CI
+    "require_test_cases": True,
+    "require_negative_test_case": True,
     "env_safe_suffixes": [".example", ".sample", ".template", ".schema.json"],
     "block_env_reads": True,
     # Workflow state (.sdlc/state.json) and token usage (.sdlc/usage/): "committed" (resume on any machine) or "local"
@@ -2128,6 +2131,8 @@ def pr_body(req, cfg, tier, verify, files=None, siblings=None):
     envs = [f for f in files if f.endswith(".env.example") or f.endswith("env.schema.json")]
     db = [f for f in files if f.startswith("prisma/")]
     scope = "\n".join(f"- `{g}`" for g in req.scope) or "- (not set)"
+    import testcases
+    tcs = testcases.table(sys.modules[__name__], req) or "- none written"
     return f"""## Ticket
 [{req.id}]({req.meta.get('ticket', '')}) - {req.title}
 
@@ -2139,6 +2144,9 @@ def pr_body(req, cfg, tier, verify, files=None, siblings=None):
 
 ## Scope
 {scope}
+
+## Test cases
+{tcs}
 
 ## How it was verified
 {verify}
@@ -2195,6 +2203,10 @@ def cmd_ship(a):
     untested = [s["id"] for s in scenario_coverage(req.id, cfg) if not s["tests"]]
     if untested and cfg["require_scenario_tests"]:
         problems.append(f"scenarios without a test: {', '.join(untested)}")
+    import testcases
+    if testcases.required(req, cfg):
+        tc_ok, tc_problems, _ = testcases.check_req(sys.modules[__name__], req, cfg)
+        problems += [f"test cases: {p}" for p in tc_problems]
     targets = ship_targets(req, cfg)
     files = sorted(f for t in targets for f in t[3])
     tier, hits = risk_tier(files, cfg)
@@ -2740,6 +2752,8 @@ def main():
     s.set_defaults(fn=cmd_jira)
     import neutral
     neutral.add_parsers(sub, sys.modules[__name__])
+    import testcases
+    testcases.add_parser(sub, sys.modules[__name__])
     try:                       # the copy CI runs (.github/sdlc/) ships without the pre-start pack
         import pack
         pack.add_parser(sub, lambda a: pack.cmd_prepare(sys.modules[__name__], a))
