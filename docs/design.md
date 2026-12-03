@@ -381,3 +381,8 @@ with the `test-cases` skill and `core/testcases.py`. The file is `.sdlc/testcase
 requires every acceptance criterion to be covered, no empty steps or expected results, and one negative, edge or
 regression case. The step has a human gate for medium and high risk in Feature and UI change. Config:
 `require_test_cases`, `require_negative_test_case`; not required for docs, chore, spike, release or refactor.
+
+The review step checks the PR against the requirement as well as for bugs: `sdlc review context <REQ>` prints the
+criteria, scenarios with their tests, test cases and scope for the reviewer, the pr-review skill posts a "Test case |
+Implemented | Test asserts it" table, and the CI review prompt does the same from the PR description. A gap is an
+important finding, so the review step can't finish until it is fixed or waived with a reason.

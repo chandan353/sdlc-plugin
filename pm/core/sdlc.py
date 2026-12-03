@@ -2306,9 +2306,40 @@ def read_review(rid):
     return read_json(os.path.join(REVIEW_DIR, f"{rid}.json"), None)
 
 
+def review_context(req):
+    """What the reviewer checks the diff against: criteria, scenarios with their tests, and the written test cases."""
+    import testcases
+    acs = "\n".join(f"- [{'x' if x['done'] else ' '}] {x['id']}: {x['text']}" for x in req.acs) or "- none"
+    scns = "\n".join(f"- {s['id']} {s['name']} -> {', '.join(s['tests']) or 'NO TEST'}"
+                     for s in scenario_coverage(req.id)) or "- none"
+    tcs = testcases.table(sys.modules[__name__], req) or "- none written"
+    scope = "\n".join(f"- `{g}`" for g in req.scope) or "- (not set)"
+    return f"""# Review context for {req.id}: {req.title}
+
+Check the diff against this, not only for bugs. For every test case: is the behaviour in the diff, and does an
+automated test assert its expected result (or is it marked manual)? For every criterion: is it really met? A gap is
+an important finding.
+
+## Acceptance criteria
+{acs}
+
+## Scenarios -> tests
+{scns}
+
+## Test cases
+{tcs}
+
+## Scope
+{scope}
+"""
+
+
 def cmd_review(a):
     """Record (or show) the review of a shipped PR: how many findings, how many important, how many fixed."""
     req = need_req(a.req)
+    if a.action == "context":
+        print(review_context(req))
+        return
     if a.action == "show":
         rv = read_review(req.id)
         print(json.dumps(rv, indent=2) if a.json else (
@@ -2688,8 +2719,8 @@ def main():
     s.add_argument("req", nargs="?")
     s.add_argument("--dry-run", action="store_true")
     s.set_defaults(fn=cmd_ship)
-    s = sub.add_parser("review", help="record or show the review of a shipped PR (findings, important, fixed)")
-    s.add_argument("action", choices=["record", "show"])
+    s = sub.add_parser("review", help="the review of a shipped PR: context (what to check against) | record | show")
+    s.add_argument("action", choices=["context", "record", "show"])
     s.add_argument("req", nargs="?")
     s.add_argument("--found", type=int, help="findings the review reported")
     s.add_argument("--important", type=int, help="of those, how many were important (bugs, security)")

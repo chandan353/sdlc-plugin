@@ -430,10 +430,14 @@ CI_REVIEW = """
           anthropic_api_key: ${{{{ secrets.ANTHROPIC_API_KEY }}}}
           prompt: |
             Review pull request #${{{{ github.event.pull_request.number }}}} in ${{{{ github.repository }}}}.
-            Read the diff and the "Acceptance criteria" in the PR description. Report only real problems:
-            bugs, missing tests for a criterion, security issues, and changes outside the ticket.
+            Review it against the ticket, not only for bugs. The PR description has "Acceptance criteria",
+            "Test cases", "Scope" and "Scenarios -> tests". For every test case, check that the diff implements
+            the behaviour and that an automated test asserts its expected result (unless it is marked manual);
+            for every criterion, check that it is really met. A gap is an [important] finding.
+            Also report real problems: bugs, security issues, and changes outside the scope.
             Post each finding as an inline comment on the line, marked [important] or [minor].
-            End with one PR comment summarising the findings by severity.
+            End with one PR comment: a table "Test case | Implemented | Test asserts it" (yes, no or manual)
+            for every test case, then the findings by severity.
           claude_args: |
             --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
       - name: Security review
@@ -486,7 +490,7 @@ def add_parsers(sub, k):
     s = sub.add_parser("guard", help="run by the git hooks: commit (staged files) | push (refs on stdin)")
     s.add_argument("what", choices=["commit", "push"])
     s.set_defaults(fn=lambda a: cmd_guard(k, a))
-    s = sub.add_parser("check-pr", help="PR check for CI: ticket, acceptance criteria, scope, tests, secrets")
+    s = sub.add_parser("check-pr", help="PR check for CI: ticket, acceptance criteria, scope, test cases, tests, secrets")
     s.add_argument("--base", required=True, help="base ref, e.g. origin/main")
     s.add_argument("--head", default="HEAD")
     s.add_argument("--req", help="requirement id (default: from the branch name or the PR body)")

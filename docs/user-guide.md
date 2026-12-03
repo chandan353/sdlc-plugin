@@ -137,7 +137,9 @@ code. Turn it off per project with `"require_test_cases": false` (or `"require_n
 `.sdlc/config.json`; docs, chore, spike, release and refactor requirements don't need it.
 
 Feature, Bugfix and Hotfix end with a **review** step after the PR is open (the pr-review skill): Claude runs the
-built-in `/code-review --comment` on the PR, and `/security-review` when the risk is medium or high, fixes the
+built-in `/code-review --comment` on the PR, checking it against the ticket first (`sdlc review context REQ`
+prints the criteria, scenarios and test cases; every test case must be implemented and asserted by a test, and
+the coverage table goes on the PR),, and `/security-review` when the risk is medium or high, fixes the
 important findings inside scope (at most 2 rounds, re-pushing with `sdlc ship`), and records the result with
 `sdlc review record REQ --found N --important N --fixed N --rounds N`. The step finishes when every important finding
 is fixed, or `--waive "reason"` says why not; whatever is left is on the PR for the person who reviews and merges.

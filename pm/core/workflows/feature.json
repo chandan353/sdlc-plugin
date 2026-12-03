@@ -254,7 +254,7 @@
       "skills": [
         "pr-review"
       ],
-      "do": "Review the PR the way a reviewer would, before a person spends time on it. Follow the pr-review skill: run the built-in code review on the PR (`/code-review --comment`), and for medium or high risk also `/security-review`. Fix the important findings that are inside the scope (at most 2 rounds), commit, and run `sdlc ship {req}` again to push and update the PR. Then record it: `sdlc review record {req} --found N --important N --fixed N --rounds N` (or `--waive \"reason\"` when no review can run). Anything important left open goes in the PR as a comment for the human reviewer.",
+      "do": "Review the PR the way a reviewer would, before a person spends time on it. Follow the pr-review skill: first check the diff against `sdlc review context {req}` (every criterion and test case implemented and asserted by a test; post the coverage table on the PR), then run the built-in code review on the PR (`/code-review --comment`), and for medium or high risk also `/security-review`. Fix the important findings that are inside the scope (at most 2 rounds), commit, and run `sdlc ship {req}` again to push and update the PR. Then record it: `sdlc review record {req} --found N --important N --fixed N --rounds N` (or `--waive \"reason\"` when no review can run). Anything important left open goes in the PR as a comment for the human reviewer.",
       "allowed": [
         "read",
         "edit:sdlc",
