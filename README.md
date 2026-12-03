@@ -4,7 +4,7 @@ Guided, workflow-based SDLC for Claude Code: every change belongs to a requireme
 protected paths and Gherkin scenarios; hooks keep Claude inside them; a Jira ticket can be taken to a PR on autopilot.
 Python 3 standard library only.
 
-> Status: **0.13.0.** Type `/sdlc` for the workflow menu. Workflows: Setup, Onboard, Feature, UI change,
+> Status: **0.14.0.** Type `/sdlc` for the workflow menu. Workflows: Setup, Onboard, Feature, UI change,
 > Bugfix, Hotfix, Refactor, Spike, Docs, Release and Prepare (the pre-start pack for a local assistant). Read the [user guide](docs/user-guide.md); the end-to-end run
 > is recorded in [docs/test-run.md](docs/test-run.md). Tests: `python3 -m unittest discover -s tests` (stdlib;
 > `tests/mock_jira.py` stands in for Jira).
@@ -78,6 +78,9 @@ receiver unzips it (e.g. to `~/tools/sdlc-plugin`) and runs `/plugin marketplace
 - Release: `sdlc release collect` groups what changed since the last tag and suggests the version;
   `sdlc release prepare X.Y.Z` bumps the version files and CHANGELOG on a release branch. The workflow stops at the
   PR: merging, tagging and publishing stay with you.
+- Feature, Bugfix, Hotfix and UI change have a **Write test cases** step before the tests: a table in
+  `.sdlc/testcases/<REQ>.md` (positive, negative and edge cases per acceptance criterion), checked by `sdlc ship`
+  and the CI PR check.
 - Feature, Bugfix and Hotfix end with a review step after the PR is open: the built-in `/code-review` (and
   `/security-review` for medium or high risk), fixes for important findings, and `sdlc review record`.
 - `sdlc usage [REQ] [--by step|req|model|workflow|day]` shows tokens and estimated cost per workflow step (built-in

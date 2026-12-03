@@ -61,12 +61,29 @@
       ]
     },
     {
+      "id": "testcases",
+      "title": "Write test cases",
+      "skills": [
+        "test-cases"
+      ],
+      "do": "`sdlc testcases new {req}` writes .sdlc/testcases/{req}.md with one row per acceptance criterion. Fill in each test case in plain words: the criterion it proves, its type (positive, negative, edge or regression), the steps and the expected result, and which scenario or test will automate it (or `manual`). Add the negative and edge cases a tester would try: the reproduction becomes the regression case. Then `sdlc testcases check {req}`.",
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "testcases_written"
+        }
+      ]
+    },
+    {
       "id": "fix",
       "title": "Fix on a hotfix branch",
       "skills": [
         "test-first-implementation"
       ],
-      "do": "`sdlc start {req} --branch` creates hotfix/{req}-... from the primary (production) branch. Add a regression test for the reproduction (reference {req}:S1 and add the scenario to .sdlc/scenarios/{req}.feature), then the smallest fix. No refactoring, no unrelated changes. Commit: `fix(scope): {req} summary`.",
+      "do": "`sdlc start {req} --branch` creates hotfix/{req}-... from the primary (production) branch. Add a regression test for the reproduction (reference {req}:S1 and add the scenario to .sdlc/scenarios/{req}.feature), then the smallest fix. No refactoring, no unrelated changes. Commit: `fix(scope): {req} summary`. Automate every test case in .sdlc/testcases/{req}.md that isn't marked `manual`.",
       "allowed": [
         "read",
         "edit:sdlc",
@@ -161,7 +178,7 @@
       "skills": [
         "pr-review"
       ],
-      "do": "Review the PR the way a reviewer would, before a person spends time on it. Follow the pr-review skill: run the built-in code review on the PR (`/code-review --comment`), and for medium or high risk also `/security-review`. Fix the important findings that are inside the scope (at most 2 rounds), commit, and run `sdlc ship {req}` again to push and update the PR. Then record it: `sdlc review record {req} --found N --important N --fixed N --rounds N` (or `--waive \"reason\"` when no review can run). Anything important left open goes in the PR as a comment for the human reviewer.",
+      "do": "Review the PR the way a reviewer would, before a person spends time on it. Follow the pr-review skill: first check the diff against `sdlc review context {req}` (every criterion and test case implemented and asserted by a test; post the coverage table on the PR), then run the built-in code review on the PR (`/code-review --comment`), and for medium or high risk also `/security-review`. Fix the important findings that are inside the scope (at most 2 rounds), commit, and run `sdlc ship {req}` again to push and update the PR. Then record it: `sdlc review record {req} --found N --important N --fixed N --rounds N` (or `--waive \"reason\"` when no review can run). Anything important left open goes in the PR as a comment for the human reviewer.",
       "allowed": [
         "read",
         "edit:sdlc",

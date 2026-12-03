@@ -54,7 +54,7 @@ A workflow can't start while another is active: offer Resume or Abort first.
 - Do what the card says: load its skill(s) and agent(s), ask its questions a few at a time, produce its outputs.
   Stay inside "Allowed"; a blocked tool call means the step doesn't allow it, so don't work around it.
 - After `ship`, the feature, bugfix and hotfix workflows have a **review** step: load the pr-review skill.
-- **Every reply starts with the position line** from the card, e.g. `Feature, step 3 of 7: Write failing tests`.
+- **Every reply starts with the position line** from the card, e.g. `Feature, step 4 of 8: Write failing tests`.
 - **Gates**: when the card shows a human-approval gate, show the user the facts it lists (from real files and
   command output, not your own summary), then ask with AskUserQuestion. The question must contain the gate token
   exactly as the card prints it (e.g. `[gate:plan]`), with the options "Approve", "Change something", "Reject".

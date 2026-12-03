@@ -18,7 +18,7 @@ GROUPS = {"setup": "Set up a project", "new": "Start something new", "change": "
 CHEAP_CHECKS = {"file_exists", "file_contains", "requirement_exists", "requirement_active", "acs_min", "scope_set",
                 "all_acs_ticked", "scenarios_covered", "handoff_updated", "doc_verified", "doc_section_filled",
                 "docs_filled", "docs_current", "standards_written", "committed", "md_links", "docs_dated", "files_min",
-                "review_recorded"}
+                "review_recorded", "testcases_written"}
 GATE_TOKEN = "[gate:{id}]"
 
 
@@ -192,6 +192,8 @@ def describe_check(k, a, c):
         "md_links": lambda: "relative links in the changed Markdown files point to files that exist",
         "docs_dated": lambda: "changed docs with a 'Last verified' line carry a date from this workflow run",
         "committed": lambda: f"{', '.join(c['paths'])} are committed (no uncommitted changes)",
+        "testcases_written": lambda: "written test cases cover every acceptance criterion, with at least one negative "
+                                     "or edge case (`sdlc testcases check`)",
         "review_recorded": lambda: "the PR review is recorded (`sdlc review record`), with every important finding "
                                    "fixed or the review waived with a reason",
     }.get(t, lambda: t)()
@@ -337,6 +339,12 @@ def run_check(k, a, c, cheap_only=False):
                 if out:
                     dirty.append(f"{n}: {len(out.splitlines())} file(s)")
             return not dirty, desc + (f" (uncommitted in {'; '.join(dirty)})" if dirty else "")
+        if t == "testcases_written":
+            if not req:
+                return False, desc + " (no requirement)"
+            import testcases
+            ok, problems, summary = testcases.check_req(k, req)
+            return ok, desc + f" ({summary}" + ("" if ok else ": " + "; ".join(problems[:4])) + ")"
         if t == "review_recorded":
             rv = k.read_review(rid) if rid else None
             if not rv:

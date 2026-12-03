@@ -93,13 +93,44 @@
       ]
     },
     {
+      "id": "testcases",
+      "title": "Write test cases",
+      "skills": [
+        "test-cases"
+      ],
+      "do": "`sdlc testcases new {req}` writes .sdlc/testcases/{req}.md with one row per acceptance criterion. Fill in each test case in plain words: the criterion it proves, its type (positive, negative, edge or regression), the steps and the expected result, and which scenario or test will automate it (or `manual`). Add the negative and edge cases a tester would try, including each screen state and size. Then `sdlc testcases check {req}`.",
+      "allowed": [
+        "read",
+        "edit:sdlc"
+      ],
+      "exit": [
+        {
+          "check": "testcases_written"
+        }
+      ],
+      "gates": [
+        {
+          "id": "testcases",
+          "type": "human-approve",
+          "when": {
+            "risk": [
+              "medium",
+              "high",
+              "unknown"
+            ]
+          },
+          "what": "the test case table: every criterion covered, the negative and edge cases, and what stays manual"
+        }
+      ]
+    },
+    {
       "id": "tests",
       "title": "Write failing tests",
       "skills": [
         "scenarios",
         "test-first-implementation"
       ],
-      "do": "`sdlc start {req} --branch`, then one test per scenario that references it ({req}:S1): component or end-to-end tests that check what the user sees (text, roles, states), not markup details. Run them and confirm they fail for the right reason.",
+      "do": "`sdlc start {req} --branch`, then one test per scenario that references it ({req}:S1): component or end-to-end tests that check what the user sees (text, roles, states), not markup details. Run them and confirm they fail for the right reason. Automate every test case in .sdlc/testcases/{req}.md that isn't marked `manual`.",
       "outputs": [
         "a failing test per scenario"
       ],

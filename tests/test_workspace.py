@@ -7,6 +7,9 @@ import sys
 import tempfile
 import unittest
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tc_helper import write_testcases  # noqa: E402
+
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SDLC = os.path.join(PLUGIN, "core", "sdlc.py")
 
@@ -126,6 +129,7 @@ class Workspace(unittest.TestCase):
             open(os.path.join(d, "src/x.txt"), "w").close()
             self.git(d, "add", "src/x.txt")
             self.git(d, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "feat: REQ-001 x")
+        write_testcases(self.dir, "REQ-001")
         r = self.sdlc("ship", "REQ-001", "--dry-run", check=False)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("in backend and open PR into main", r.stdout)
