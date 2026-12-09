@@ -103,7 +103,7 @@ Both ask the questions in small batches, then:
 | `/sdlc abort` | Stop the running workflow (asks first) |
 | `/sdlc:pick SHOP-12` | Take a Jira ticket through Feature (or Bugfix for a Bug) to a PR |
 
-Every reply in a workflow starts with the position, e.g. `Feature, step 3 of 7: Write failing tests`. When a step's
+Every reply in a workflow starts with the position, e.g. `Feature, step 4 of 8: Write failing tests`. When a step's
 work is done Claude runs `sdlc workflow next`, which checks the step's exit criteria and moves on, or lists what is
 missing. Close the terminal mid-step and the next session picks up the same step.
 
@@ -116,18 +116,30 @@ starts the right workflow at the first step whose files say it isn't done (`--fr
 |---|---|---|
 | Setup | layout, interview, conventions, standards, **review**, commit | a new project |
 | Onboard | layout, analyse code, fill gaps, standards, **review**, commit | an existing repo |
-| Feature | intake, plan (**approve** if risk is medium or higher), failing tests, build, verify, ship (**approve** if high), review | new behaviour, from Jira or an idea |
-| UI change | intake (screens, design, sizes), agree the screens and states (**approve**), failing tests, build, check in a browser with a screenshot per screen, state and size (**approve**), verify, ship | new or changed screens; the screenshots are committed so reviewers see them |
-| Bugfix | reproduce, root cause (no code edits; **approve** if high risk), failing regression test, fix, verify, ship, review | a bug |
-| Hotfix | reproduce and cause (**approve fix plan**), fix on `hotfix/` from the production branch, verify, ship (**approve**), review | urgent production fix; PR goes to the production branch |
+| Feature | intake, plan (**approve** if risk is medium or higher), test cases (**approve** if medium or higher), failing tests, build, verify, ship (**approve** if high), review | new behaviour, from Jira or an idea |
+| UI change | intake (screens, design, sizes), agree the screens and states (**approve**), test cases (**approve** if medium or higher), failing tests, build, check in a browser with a screenshot per screen, state and size (**approve**), verify, ship | new or changed screens; the screenshots are committed so reviewers see them |
+| Bugfix | reproduce, root cause (no code edits; **approve** if high risk), test cases, failing regression test, fix, verify, ship, review | a bug |
+| Hotfix | reproduce and cause (**approve fix plan**), test cases, fix on `hotfix/` from the production branch, verify, ship (**approve**), review | urgent production fix; PR goes to the production branch |
 | Refactor | analyse (**approve** if medium+), characterisation tests, refactor (tests read-only), verify, update docs, ship | structure changes, same behaviour |
 | Spike | frame the question, research (no production code), recommend, **review** | research and comparisons; ends in findings and optionally an ADR |
 | Docs | scope readers, write, check links and dates, ship | READMEs, guides, project docs |
 | Release | collect changes, write notes, bump version, **approve**, PR | a release; merging, tagging and publishing stay with you |
 | Prepare | scan and choose files (**approve**), facts from code, a card per file, module summaries and project docs, recipes, index and self-test, **review**, commit | making a project ready for a small local coding model (the pre-start pack) |
 
+Feature, Bugfix, Hotfix and UI change have a **Write test cases** step before any test code (the test-cases
+skill). `sdlc testcases new ID` writes `.sdlc/testcases/ID.md`, a table with one row per test case: the acceptance
+criterion it proves, its type (positive, negative, edge or regression), the steps, the expected result, and the
+scenario or test that automates it (or `manual`). `sdlc testcases check ID` must pass: every criterion has a case,
+no empty steps or expected results, and at least one negative, edge or regression case. For medium or high risk the
+table needs your approval. The next step writes the automated tests from it. `sdlc ship` blocks without valid test
+cases and puts the table in the PR description, and the CI PR check checks it there too, whatever tool wrote the
+code. Turn it off per project with `"require_test_cases": false` (or `"require_negative_test_case": false`) in
+`.sdlc/config.json`; docs, chore, spike, release and refactor requirements don't need it.
+
 Feature, Bugfix and Hotfix end with a **review** step after the PR is open (the pr-review skill): Claude runs the
-built-in `/code-review --comment` on the PR, and `/security-review` when the risk is medium or high, fixes the
+built-in `/code-review --comment` on the PR, checking it against the ticket first (`sdlc review context REQ`
+prints the criteria, scenarios and test cases; every test case must be implemented and asserted by a test, and
+the coverage table goes on the PR),, and `/security-review` when the risk is medium or high, fixes the
 important findings inside scope (at most 2 rounds, re-pushing with `sdlc ship`), and records the result with
 `sdlc review record REQ --found N --important N --fixed N --rounds N`. The step finishes when every important finding
 is fixed, or `--waive "reason"` says why not; whatever is left is on the PR for the person who reviews and merges.
@@ -301,6 +313,7 @@ branch of the requirement's repo). Besides edits, the plugin logs:
 | `sdlc setup ...` · `sdlc docs init\|check\|touch` · `sdlc workspace ...` | project standards, docs, workspaces |
 | `sdlc release collect\|prepare X.Y.Z` | release notes and version bump |
 | `sdlc env list\|check\|diff\|set\|use` | `.env` files without showing values |
+| `sdlc testcases new\|check\|show ID` | written test cases for a requirement (`.sdlc/testcases/ID.md`) |
 | `sdlc review record\|show ID` | the review after ship: findings, important, fixed, rounds, or `--waive` |
 | `sdlc usage` · `sdlc migrate` | token use; move from the old install |
 | `sdlc dashboard [--serve] [--open]` | the project in a web page |

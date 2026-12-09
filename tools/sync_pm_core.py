@@ -8,7 +8,7 @@ import os
 import shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SHARED = ["sdlc.py", "workflow.py", "usage.py", "pack.py", "neutral.py", "portable.py", "steering.md", "workflows"]
+SHARED = ["sdlc.py", "workflow.py", "usage.py", "pack.py", "neutral.py", "testcases.py", "portable.py", "steering.md", "workflows"]
 
 
 def main():

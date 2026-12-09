@@ -7,6 +7,9 @@ import sys
 import tempfile
 import unittest
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tc_helper import write_testcases  # noqa: E402
+
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SDLC = os.path.join(PLUGIN, "core", "sdlc.py")
 ID = ["-c", "user.name=t", "-c", "user.email=t@t"]
@@ -164,6 +167,7 @@ class TestCheckPr(Base):
 
     def test_passes_when_ticked_in_scope_with_tests(self):
         self.make_req(ticked=True)
+        write_testcases(self.dir, "REQ-001")
         self.write("src/a.js", "x")
         self.write("test/a.test.js", "x")
         self.git("add", "-A")
@@ -185,6 +189,7 @@ class TestCheckPr(Base):
         self.assertEqual(res["Acceptance criteria"], "fail")
         self.assertEqual(res["Scope"], "fail")
         self.assertEqual(res["Tests"], "fail")
+        self.assertEqual(res["Test cases"], "fail")
 
     def test_reads_the_pr_body_when_sdlc_is_not_in_the_repo(self):
         shutil.rmtree(os.path.join(self.dir, ".sdlc"))
@@ -198,10 +203,14 @@ class TestCheckPr(Base):
         body = os.path.join(self.dir, "body.md")
         with open(body, "w") as f:
             f.write("## Ticket\n[SHOP-7]() - Totals\n\n## Acceptance criteria\n- [x] AC1: total shown\n\n"
-                    "## Scope\n- `src/**`\n- `test/**`\n\n## Risk & impact\n- low\n")
+                    "## Scope\n- `src/**`\n- `test/**`\n\n## Test cases\n"
+                    "| ID | Criterion | Type | Steps | Expected result | Automated test |\n| --- | --- | --- | --- | --- | --- |\n"
+                    "| TC1 | AC1 | positive | open cart | total shown | S1 |\n| TC2 | AC1 | edge | empty cart | total 0 | S2 |\n"
+                    "\n## Risk & impact\n- low\n")
         r = self.sdlc("check-pr", "--base", "main", "--pr-body-file", body, env={"CLAUDE_PROJECT_DIR": ""})
         self.assertIn("SHOP-7", r.stdout)
         self.assertIn("| Scope | pass |", r.stdout)
+        self.assertIn("| Test cases | pass | 2 test cases (1 positive, 1 edge) |", r.stdout)
 
 
 class TestCiAndAgent(Base):

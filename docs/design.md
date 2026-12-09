@@ -369,7 +369,25 @@ question is shown) and `wait_s` on the approval plus a `gate_answered` event, Cl
 `guard_denied` with `source: claude-hook` and a rule, `plugin_version` on every event, a built-in API price table
 (`usage.DEFAULT_PRICING`, overridable per project), and the work branch from the requirement's repo in a workspace.
 
-## 20. Skills for Codex, Antigravity and Cursor (0.14.0, 2026-12-09)
+## 20. Written test cases (0.14.0, 2026-12-02)
+
+Chandan: the process needs an explicit step for writing test cases. Automated tests per scenario already existed;
+what was missing was a written list a reviewer or QA can check before any code. New step `testcases` ("Write test
+cases") in Feature and UI change (after plan or design), Bugfix (after root cause) and Hotfix (after reproduce),
+with the `test-cases` skill and `core/testcases.py`. The file is `.sdlc/testcases/<REQ>.md`, a Markdown table
+(ID, Criterion, Type, Steps, Expected result, Automated test) so it reads well on GitHub and in the PR. One
+`check()` is shared by the exit check `testcases_written`, `sdlc ship` and the CI PR check (which reads the
+`## Test cases` section of the PR body when `.sdlc/` is not in the repo), so the rule is the same in every tool. It
+requires every acceptance criterion to be covered, no empty steps or expected results, and one negative, edge or
+regression case. The step has a human gate for medium and high risk in Feature and UI change. Config:
+`require_test_cases`, `require_negative_test_case`; not required for docs, chore, spike, release or refactor.
+
+The review step checks the PR against the requirement as well as for bugs: `sdlc review context <REQ>` prints the
+criteria, scenarios with their tests, test cases and scope for the reviewer, the pr-review skill posts a "Test case |
+Implemented | Test asserts it" table, and the CI review prompt does the same from the PR description. A gap is an
+important finding, so the review step can't finish until it is fixed or waived with a reason.
+
+## 21. Skills for Codex, Antigravity and Cursor (0.15.0, 2026-12-09)
 
 Chandan wanted the skill set usable in other tools, not only Claude Code. Checked 2026-12-09: Codex reads Agent Skills
 from `.agents/skills` (repo, parent folders) and `~/.agents/skills`; Antigravity from `.agents/skills` (legacy
@@ -392,4 +410,3 @@ which reads the answer from `/dev/tty` and refuses without a terminal on stdin (
 records `via: terminal`, and is denied to Claude by the PreToolUse hook. It is weaker than the Claude hook, since a
 tool that runs commands in a real terminal could type the word; the skills forbid it and the record shows how each
 gate was answered. Token usage stays Claude-only (it reads transcripts).
-
