@@ -662,6 +662,9 @@ def hook_pre(data):
         if is_setup and re.search(r"\.sdlc/state\.json", cmd) and not re.search(r"^\s*(cat|less|head|tail|jq|python3 -m json\.tool)\b", cmd):
             pre_decision("deny", "Workflow state is changed only through the engine "
                                  f"(`{TOOL} workflow next|abort`); approvals come from the user's answers.")
+        if is_setup and re.search(r"\bsdlc(\.py)?\s+workflow\s+approve\b", cmd):
+            pre_decision("deny", "Approvals come from the user: ask with AskUserQuestion (with the gate token). "
+                                 "`sdlc workflow approve` is for a person in their own terminal.")
         if is_setup and re.search(r"\bsdlc(\.py)?\s+workflow\s+(next|start|abort)\b", cmd):
             try:            # close the token count of the step that is about to end
                 import usage
@@ -2394,6 +2397,10 @@ def cmd_workflow(a):
         except (KeyError, RuntimeError) as e:
             sys.exit(str(e).strip("'\""))
         print(wf.card(k))
+    elif a.action == "approve":
+        code, text = wf.approve_from_terminal(k, a.name, a.reject, a.reason or "")
+        print(text)
+        sys.exit(code)
     elif a.action == "next":
         code, text = wf.advance(k)
         print(text)
@@ -2730,12 +2737,13 @@ def main():
     s.add_argument("--waive", metavar="REASON", help="no review could run; say why (the human reviewer sees it)")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_review)
-    s = sub.add_parser("workflow", help="guided workflows: list | start NAME | next | status | resume | card | abort")
-    s.add_argument("action", choices=["list", "start", "next", "status", "resume", "card", "abort"])
+    s = sub.add_parser("workflow", help="guided workflows: list | start NAME | next | status | resume | card | approve [GATE] | abort")
+    s.add_argument("action", choices=["list", "start", "next", "status", "resume", "card", "approve", "abort"])
     s.add_argument("name", nargs="?")
     s.add_argument("--ticket", help="Jira key or requirement id this run works on")
     s.add_argument("--input", action="append", help="key=value passed to the workflow")
-    s.add_argument("--reason")
+    s.add_argument("--reason", help="abort: why; approve: a note kept with the answer")
+    s.add_argument("--reject", action="store_true", help="approve: record a rejection instead")
     s.add_argument("--from", dest="from_step", help="start at this step id, or 'auto' to pick up a started requirement where its files say it is (earlier steps are recorded as skipped)")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_workflow)
@@ -2785,7 +2793,12 @@ def main():
     neutral.add_parsers(sub, sys.modules[__name__])
     import testcases
     testcases.add_parser(sub, sys.modules[__name__])
-    try:                       # the copy CI runs (.github/sdlc/) ships without the pre-start pack
+    try:                       # the copy CI runs (.github/sdlc/) ships without these
+        import portable
+        portable.add_parser(sub, lambda: ROOT)
+    except ImportError:
+        pass
+    try:
         import pack
         pack.add_parser(sub, lambda a: pack.cmd_prepare(sys.modules[__name__], a))
     except ImportError:

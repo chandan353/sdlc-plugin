@@ -1,6 +1,6 @@
 {
   "name": "pm",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Project manager for Claude Code: team roster, who is doing what, guidance on what to do next, Jira tickets and assignment, a weekly progress email, and daily updates verified against Jira and GitHub with a ranking. Works alone or with the SDLC plugin.",
   "author": {
     "name": "Appzlogic"
