@@ -7,6 +7,9 @@ import sys
 import tempfile
 import unittest
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tc_helper import write_testcases  # noqa: E402
+
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SDLC = os.path.join(PLUGIN, "core", "sdlc.py")
 
@@ -96,6 +99,7 @@ class TestHotfix(Base):
         self.edit_req("REQ-001", ("- [ ] AC1: ...", "- [x] AC1: works"), ("- [ ] AC2: ...\n", ""))
         os.remove(os.path.join(self.dir, ".sdlc/scenarios/REQ-001.feature"))
         self.write("src/fix.txt")
+        write_testcases(self.dir, "REQ-001")
         self.commit("fix: REQ-001 fix")
         out = self.sdlc("ship", "REQ-001", "--dry-run").stdout
         self.assertIn("open PR into main", out)
@@ -107,16 +111,16 @@ class TestHotfix(Base):
                       ("## Reproduction\n", "## Reproduction\nx\n"), ("## Root cause\n", "## Root cause\na.js:1\n"))
         self.assertEqual(self.sdlc("workflow", "next", check=False).returncode, 3)
         self.approve("fix-plan")
-        self.assertIn("step 2 of 5", self.sdlc("workflow", "next").stdout)
+        self.assertIn("step 2 of 6", self.sdlc("workflow", "next").stdout)
 
 
 class TestUI(Base):
     def test_design_and_screenshots_need_the_user(self):
-        self.assertIn("ui           extras   7 steps  UI change", self.sdlc("workflow", "list").stdout)
+        self.assertIn("ui           extras   8 steps  UI change", self.sdlc("workflow", "list").stdout)
         self.sdlc("workflow", "start", "ui")
         self.sdlc("new", "Order list screen", "--scope", "src/**")
         self.edit_req("REQ-001", ("- [ ] AC1: ...", "- [ ] AC1: shows orders"), ("- [ ] AC2: ...\n", ""))
-        self.assertIn("step 2 of 7", self.sdlc("workflow", "next").stdout)
+        self.assertIn("step 2 of 8", self.sdlc("workflow", "next").stdout)
         self.write(".sdlc/scenarios/REQ-001.feature", "Feature: x\n  Scenario: S1 shows orders\n")
         r = self.sdlc("workflow", "next", check=False)
         self.assertEqual(r.returncode, 1)
@@ -126,14 +130,14 @@ class TestUI(Base):
         self.assertEqual(r.returncode, 3)
         self.assertIn("design", r.stdout + r.stderr)                                   # waits for the screen plan OK
         self.approve("design")
-        self.assertIn("step 3 of 7", self.sdlc("workflow", "next").stdout)
+        self.assertIn("step 3 of 8", self.sdlc("workflow", "next").stdout)
         self.sdlc("workflow", "abort")
         self.sdlc("workflow", "start", "ui", "--from", "look", "--ticket", "REQ-001")
         r = self.sdlc("workflow", "next", check=False)
         self.assertIn("at least 1 file(s) match .sdlc/ui/REQ-001/*.png (found 0)", r.stdout + r.stderr)
         self.write(".sdlc/ui/REQ-001/orders-default-390.png", "png")
         self.approve("screens")
-        self.assertIn("step 6 of 7", self.sdlc("workflow", "next").stdout)
+        self.assertIn("step 7 of 8", self.sdlc("workflow", "next").stdout)
 
 
 

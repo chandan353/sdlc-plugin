@@ -333,6 +333,15 @@ class TestReview(Repo):
         self.assertEqual([e["attempt"] for e in failed], [1, 2])
         self.assertEqual(len(self.state()["finished"][-1]["failed_checks"]), 2)
 
+    def test_context_lists_criteria_scenarios_and_test_cases(self):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from tc_helper import write_testcases
+        write_testcases(self.dir, "REQ-001")
+        out = self.sdlc("review", "context", "REQ-001").stdout
+        self.assertIn("AC1: user can log in", out)
+        self.assertIn("| TC2 | AC1 | negative |", out)
+        self.assertIn("A gap is", out)
+
     def test_waive_needs_a_reason_and_passes(self):
         self.assertNotEqual(self.sdlc("review", "record", "REQ-001", check=False).returncode, 0)
         self.sdlc("review", "record", "REQ-001", "--waive", "no review tool in this IDE")

@@ -8,6 +8,9 @@ import sys
 import tempfile
 import unittest
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tc_helper import write_testcases  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.path.dirname(HERE)
 SDLC = os.path.join(PLUGIN, "core", "sdlc.py")
@@ -114,6 +117,7 @@ class JiraRoundTrip(unittest.TestCase):
         os.makedirs(os.path.join(self.dir, "src/orders"))
         with open(os.path.join(self.dir, "src/orders/total.js"), "w") as f:
             f.write("module.exports = items => items.reduce((s, i) => s + Number(i.price), 0)\n")
+        write_testcases(self.dir, "SHOP-2")
         self.commit("fix(orders): SHOP-2 convert prices")
         out = self.sdlc("ship", "SHOP-2").stdout
         self.assertIn("SHIPPED SHOP-2: https://github.com/appzlogic/demo/pull/1", out)
