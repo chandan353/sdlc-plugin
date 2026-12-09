@@ -4,7 +4,7 @@ Guided, workflow-based SDLC for Claude Code: every change belongs to a requireme
 protected paths and Gherkin scenarios; hooks keep Claude inside them; a Jira ticket can be taken to a PR on autopilot.
 Python 3 standard library only.
 
-> Status: **0.13.0.** Type `/sdlc` for the workflow menu. Workflows: Setup, Onboard, Feature, UI change,
+> Status: **0.14.0.** Type `/sdlc` for the workflow menu. Workflows: Setup, Onboard, Feature, UI change,
 > Bugfix, Hotfix, Refactor, Spike, Docs, Release and Prepare (the pre-start pack for a local assistant). Read the [user guide](docs/user-guide.md); the end-to-end run
 > is recorded in [docs/test-run.md](docs/test-run.md). Tests: `python3 -m unittest discover -s tests` (stdlib;
 > `tests/mock_jira.py` stands in for Jira).
@@ -98,10 +98,15 @@ The rules also hold for Codex, Antigravity, Cursor or a developer working by han
 check (plus an optional automated review) to GitHub Actions. The Claude hooks stay as the earliest check. See
 "Any AI tool" in the [user guide](docs/user-guide.md#any-ai-tool).
 
+The skills themselves also run there: `python3 core/sdlc.py skills install` puts them where Codex, Antigravity and
+Cursor read Agent Skills (and `python3 pm/core/pm_cli.py skills install` the project manager's, separately). Gate
+approvals then come from `sdlc workflow approve` in your own terminal. See [docs/other-tools.md](docs/other-tools.md).
+
 ## Layout
 
 | Path | What |
 |---|---|
+| `core/portable.py` | `sdlc skills` / `pm skills`: the skills as Agent Skills for Codex, Antigravity and Cursor |
 | `core/sdlc.py`, `core/workflow.py`, `core/usage.py`, `core/workflows/*.json` | IDE-neutral core: tracker CLI, guards, Jira, env manager, workflow engine, token usage, workflow definitions |
 | `hooks/hooks.json` | Claude Code hooks: session context and step card, per-message step reminder, guards, change log, approvals, Stop check, token usage |
 | `skills/`, `agents/`, `commands/` | Claude Code skills, the analyst and verifier agents, `/sdlc:pick` and `/sdlc:setup-project` |

@@ -10,6 +10,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFS_DIR = os.environ.get("SDLC_WORKFLOWS_DIR") or os.path.join(HERE, "workflows")
@@ -132,12 +133,12 @@ def card(k, short=False):
     if step.get("do"):
         out.append("Do: " + fill(k, a, step["do"]))
     if step.get("questions"):
-        out.append("Ask the user (a few at a time, AskUserQuestion where options fit):")
+        out.append("Ask the user (a few at a time, with your tool's question options where they fit):")
         out += [f"  - {q}" for q in step["questions"]]
     if step.get("outputs"):
         out.append("Produce: " + "; ".join(fill(k, a, o) for o in step["outputs"]))
     out.append("Allowed: " + ", ".join(ACTION_TEXT.get(x, x) for x in allowed)
-               + ". Anything else is blocked by the hooks.")
+               + ". Anything else is blocked (Claude hooks, git hooks and the PR check).")
     if step.get("exit"):
         out.append("Done when: " + "; ".join(describe_check(k, a, c) for c in step["exit"]))
     for g in step.get("gates", []):
@@ -159,7 +160,9 @@ def gate_instruction(g):
                     "it passes automatically at `workflow next`, so don't ask. ")
         return (f"Gate (human approval): {cond}Show the user {g.get('what', 'the result')}, built from the real files and "
                 f"command output, then ask with AskUserQuestion. The question text must contain {token}; offer the "
-                f"options \"Approve\", \"Change something\" and \"Reject\". Only the user's answer counts.")
+                f"options \"Approve\", \"Change something\" and \"Reject\". Only the user's answer counts. "
+                f"In a tool without AskUserQuestion (Codex, Antigravity, Cursor), ask the user to run "
+                f"`sdlc workflow approve {g['id']}` in their own terminal; never run it yourself.")
     if g["type"] == "risk-gate":
         return ("Gate (risk): `sdlc risk {req}` decides the tier. A tier that needs approval waits for a human "
                 "approval in this step (or the Jira plan-approved label).")
@@ -477,6 +480,59 @@ def record_answers(k, questions, answers):
     if recorded:
         save_state(k, st)
     return recorded
+
+
+def approve_from_terminal(k, gate_id=None, reject=False, note="", tty_in=None, tty_out=None):
+    """`sdlc workflow approve`: a person records a gate answer in their own terminal. This is how approvals work in
+    tools without Claude's question hook (Codex, Antigravity, Cursor, by hand). The answer is read from the
+    terminal itself, so a command run without one (as AI tools usually run them) can't approve. Returns (code, text)."""
+    st = load_state(k)
+    d, step, a = current_step(k, st)
+    if not step:
+        return 1, "No workflow is running."
+    open_gates = [g for g in pending_gates(k, d, step, a) if gate_applies(k, a, g) and g["type"] == "human-approve"]
+    if not open_gates:
+        return 1, f"Nothing to approve in {position(d, a)}."
+    if gate_id:
+        open_gates = [g for g in open_gates if g["id"] == gate_id]
+        if not open_gates:
+            return 1, f"No open gate '{gate_id}' in this step."
+    if len(open_gates) > 1:
+        return 1, "Several gates are open; name one: " + ", ".join(g["id"] for g in open_gates)
+    g = open_gates[0]
+    if tty_in is None:
+        if not sys.stdin.isatty():
+            return 4, ("Approvals need a person at a terminal: run `sdlc workflow approve` yourself in your own "
+                       "terminal. An AI tool must not run it for you.")
+        try:
+            tty_in, tty_out = open("/dev/tty"), open("/dev/tty", "w")
+        except OSError:
+            return 4, "Approvals need a person at a terminal (no /dev/tty here)."
+    verb = "reject" if reject else "approve"
+    tty_out.write(f"{position(d, a)}\nGate [{g['id']}]: {g.get('what', 'the result of this step')}\n"
+                  f"Type '{verb}' to {verb} it (anything else cancels): ")
+    tty_out.flush()
+    if (tty_in.readline() or "").strip().lower() != verb:
+        return 1, "Cancelled; nothing recorded."
+    import neutral
+    at = now()
+    rec = {"approved": not reject, "answer": ("Reject" if reject else "Approve") + (f": {note}" if note else ""),
+           "at": at, "by": "user", "via": "terminal", "agent": neutral.agent_name()}
+    rec["answer"] = rec["answer"][:500]
+    asked = (a.get("gates_asked", {}).get(step["id"]) or {}).get(g["id"])
+    if asked:
+        rec["asked_at"] = asked
+        rec["wait_s"] = max(0, int((dt.datetime.fromisoformat(at) - dt.datetime.fromisoformat(asked)).total_seconds()))
+        if not reject:
+            a["gates_asked"][step["id"]].pop(g["id"], None)
+    a.setdefault("approvals", {}).setdefault(step["id"], {})[g["id"]] = rec
+    k.log_event(req_id(k, a), {"event": "gate_answered", "workflow": a["workflow"], "step": step["id"], "gate": g["id"],
+                               "approved": rec["approved"], "via": "terminal",
+                               **({"wait_s": rec["wait_s"]} if "wait_s" in rec else {})})
+    save_state(k, st)
+    if reject:
+        return 0, f"Recorded: {g['id']} rejected. Tell the agent what to change."
+    return 0, f"Recorded: {g['id']} approved. The agent can now run `sdlc workflow next`."
 
 
 # --------------------------------------------------------------------- commands

@@ -198,6 +198,11 @@ here too: `warn` lets commits and PRs through with warnings, `off` turns the sco
 Change events record which tool did the work in `agent` (from `SDLC_AGENT`, or `claude-code` inside Claude Code),
 and the PR check counts commits by their `Agent:` trailer, so reports can compare tools.
 
+**The skills in other tools.** `sdlc skills install` writes this plugin's skills as Agent Skills for Codex
+(`~/.agents/skills`), Cursor (the same folder) and Antigravity (`~/.gemini/config/skills`); `--scope project` writes
+them to the repo's `.agents/skills/` for the whole team. There, approvals come from `sdlc workflow approve` in your own
+terminal instead of Claude's question box. See [other-tools.md](other-tools.md).
+
 ## Project docs
 
 `CLAUDE.md` and the `.sdlc/*.md` docs are what Claude reads first in every session, so they stay current:
@@ -286,6 +291,8 @@ branch of the requirement's repo). Besides edits, the plugin logs:
 | Command | What it does |
 |---|---|
 | `sdlc workflow list\|start NAME\|next\|status\|resume\|abort` | the workflow engine (`start --ticket KEY`, `--from STEP\|auto`) |
+| `sdlc workflow approve [GATE] [--reject] [--reason TEXT]` | answer a gate yourself, at your own terminal (for tools without Claude's question box) |
+| `sdlc skills install\|status\|uninstall\|export DIR` | the skills for Codex, Antigravity and Cursor (`--tool`, `--scope user\|project`) |
 | `sdlc new "title" --type feature\|bug\|hotfix\|refactor\|spike\|docs\|chore` | new requirement |
 | `sdlc start ID [--branch]` · `sdlc check ID AC1` · `sdlc done ID` | work on a requirement |
 | `sdlc list` · `sdlc status` · `sdlc log ID` · `sdlc analyze` | what's open, what changed, what's outside any scope |
@@ -306,7 +313,7 @@ branch of the requirement's repo). Besides edits, the plugin logs:
 |---|---|
 | "editing X is not part of this step" | The step doesn't allow that file. Finish the step (`sdlc workflow next`) or tell Claude why the file must change now |
 | "X is outside the scope of REQ-…" | Add the path to `scope:` with a reason under `## Decisions`, then rerun `sdlc risk` |
-| `workflow next` exits 3 | An approval is pending: answer the question Claude asks |
+| `workflow next` exits 3 | An approval is pending: answer the question Claude asks (in other tools: `sdlc workflow approve` in your terminal) |
 | "it failed, but no test for … shows in the output" | The test runner itself is broken; the new tests must fail by name before the code is written |
 | `Unknown command: /pick` | Plugin commands are namespaced: use `/sdlc:pick` |
 | Many permission prompts | Allow `Bash(sdlc:*)`, `Bash(git:*)` and your test commands in `.claude/settings.json`, or use auto mode |

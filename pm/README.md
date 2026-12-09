@@ -5,7 +5,7 @@ tells each person what to do next, creates and assigns Jira tickets, emails a we
 checks each person's daily update (Teams, email, Slack) against Jira and GitHub, with a ranking you can tune.
 It works on any git project; when the project also uses the SDLC plugin, it reads its requirements and change log too.
 
-Status: **0.2.0**. Read the [user guide](docs/user-guide.md); shareable copy: [Project Manager Plugin: User Guide](https://claude.ai/code/artifact/bee96da0-2780-469f-bd23-5e41dc36c75f).
+Status: **0.3.0**. Read the [user guide](docs/user-guide.md); shareable copy: [Project Manager Plugin: User Guide](https://claude.ai/code/artifact/bee96da0-2780-469f-bd23-5e41dc36c75f).
 
 ## Install
 
@@ -13,6 +13,10 @@ Status: **0.2.0**. Read the [user guide](docs/user-guide.md); shareable copy: [P
 /plugin marketplace add appzlogic/sdlc-plugin      # or a local folder: /plugin marketplace add ~/tools/sdlc-plugin
 /plugin install pm@appzlogic
 ```
+
+Codex, Antigravity or Cursor: `python3 pm/core/pm_cli.py skills install` (from the repo root) installs these
+skills as `pm-manager`, `pm-team` and so on, separately from the SDLC skills. See
+[docs/other-tools.md](../docs/other-tools.md).
 
 ## Use
 

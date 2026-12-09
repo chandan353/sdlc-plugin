@@ -7,7 +7,7 @@ This repo holds two Claude Code plugins in one marketplace (`appzlogic`):
 | SDLC plugin | repo root (`core/`, `skills/`, `hooks/`, `agents/`, `commands/`) | Workflow menu (`/sdlc`), requirements, hooks, autopilot, dashboard, pre-start pack |
 | Project manager plugin | `pm/` | Team roster, progress, daily updates, Jira assignment, weekly email. Separate plugin on purpose |
 
-Needs: Python 3.10+ (standard library only), git, and Claude Code. `gh` and a Jira token are optional.
+Needs: Python 3.10+ (standard library only), git, and Claude Code (or Codex, Antigravity or Cursor: see section 2). `gh` and a Jira token are optional.
 
 ## 1. Get the repo
 
@@ -44,6 +44,16 @@ ln -s ~/projects/appzlogic/sdlc-plugin/bin/sdlc ~/.local/bin/sdlc
 ```
 
 Updating later: `git pull`, then `/plugin marketplace update appzlogic` in Claude Code.
+
+### Codex, Antigravity or Cursor instead
+
+```bash
+python3 core/sdlc.py skills install         # SDLC skills for all three tools, plus an `sdlc` launcher
+python3 pm/core/pm_cli.py skills install    # project manager skills (optional, separate)
+```
+
+Then ask for `sdlc` in the tool (`$sdlc` in Codex, `/sdlc` in Cursor and Antigravity). Details, team installs and
+what differs from Claude Code: [docs/other-tools.md](docs/other-tools.md).
 
 ## 3. Set up a project
 

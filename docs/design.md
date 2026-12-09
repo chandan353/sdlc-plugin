@@ -368,3 +368,28 @@ an attempt count (also `failed_checks` in the run's state), gate `asked_at` (set
 question is shown) and `wait_s` on the approval plus a `gate_answered` event, Claude-hook denials logged as
 `guard_denied` with `source: claude-hook` and a rule, `plugin_version` on every event, a built-in API price table
 (`usage.DEFAULT_PRICING`, overridable per project), and the work branch from the requirement's repo in a workspace.
+
+## 20. Skills for Codex, Antigravity and Cursor (0.14.0, 2026-12-09)
+
+Chandan wanted the skill set usable in other tools, not only Claude Code. Checked 2026-12-09: Codex reads Agent Skills
+from `.agents/skills` (repo, parent folders) and `~/.agents/skills`; Antigravity from `.agents/skills` (legacy
+`.agent/skills`) and `~/.gemini/config/skills`; Cursor from `.agents/skills`, `.cursor/skills` and the same in `~`. All
+use `SKILL.md` with `name` and `description` (Cursor requires the name to match the folder). So there is one format
+and two folders per user, and one folder per repo.
+
+`core/portable.py` (copied to `pm/core/` by the sync tool) builds the skills at install time instead of keeping a
+second copy in git: Claude skills, the analyst and verifier agents (as skills that say to run as a subagent where the
+tool has them, else as a separate pass), and the commands (`sdlc-pick`, `sdlc-dashboard`, `sdlc-setup-project`). It
+rewrites what only Claude has (AskUserQuestion, `$ARGUMENTS`, slash commands, hook sentences) and appends an
+"Outside Claude Code" section to the entry skills (`sdlc`, `pm-manager`). Names get an `sdlc-` or `pm-` prefix so they
+can't clash in a shared folder; SDLC and PM stay separate commands, folder markers and uninstalls. Generated folders
+carry `.agent-skills.json`, so install and uninstall touch only their own. User scope also writes a `sdlc`/`pm`
+launcher in `~/.local/bin` (never over a file it didn't write); project scope names no local path.
+
+What hooks did, other tools can't, so: the card is fetched with `sdlc workflow card` each reply (skill rule);
+enforcement is the git hooks and PR check from section 18; and gates get `sdlc workflow approve [GATE] [--reject]`,
+which reads the answer from `/dev/tty` and refuses without a terminal on stdin (AI tools run commands without one),
+records `via: terminal`, and is denied to Claude by the PreToolUse hook. It is weaker than the Claude hook, since a
+tool that runs commands in a real terminal could type the word; the skills forbid it and the record shows how each
+gate was answered. Token usage stays Claude-only (it reads transcripts).
+

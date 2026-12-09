@@ -85,7 +85,8 @@ def rules_text(k, cfg):
         f"8. **Ship with `sdlc ship <ID>`.** It re-checks, pushes and opens the PR. A person reviews and merges; "
         f"{blocked} are for people only.",
         "9. **Guided steps:** `sdlc workflow start <feature|bugfix|hotfix> --ticket <ID>`, then `sdlc workflow card` "
-        "shows the current step and `sdlc workflow next` checks it before moving on.",
+        "shows the current step and `sdlc workflow next` checks it before moving on. Approvals belong to a person: "
+        "they answer a gate with `sdlc workflow approve` in their own terminal; an AI tool never runs it.",
         RULES_END,
     ]
     return "\n".join(lines) + "\n"

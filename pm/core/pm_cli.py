@@ -150,6 +150,8 @@ def main():
     s.add_argument("--priority")
     s.add_argument("--parent", help="create: parent issue key")
     s.set_defaults(fn=lambda a: pm.cmd_jira(k, a))
+    import portable
+    portable.add_parser(sub, lambda: k.ROOT)
     a = p.parse_args()
     a.fn(a)
 
