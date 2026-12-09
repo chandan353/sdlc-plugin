@@ -121,6 +121,11 @@ class TestInstall(Base):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("feature", r.stdout)
 
+    def test_gemini_cli_uses_the_agents_folder(self):
+        self.run_cli(SDLC, "skills", "install", "--tool", "gemini", "--no-bin")
+        self.assertIn("sdlc", self.skills(os.path.join(self.home, ".agents", "skills")))
+        self.assertEqual(self.skills(os.path.join(self.home, ".gemini", "config", "skills")), [])
+
     def test_one_tool_only(self):
         self.run_cli(SDLC, "skills", "install", "--tool", "antigravity", "--no-bin")
         self.assertEqual(self.skills(os.path.join(self.home, ".agents", "skills")), [])

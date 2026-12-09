@@ -1,4 +1,5 @@
-"""Agent Skills for other AI tools: the plugin's skills as plain SKILL.md folders for Codex, Antigravity and Cursor.
+"""Agent Skills for other AI tools: the plugin's skills as plain SKILL.md folders for Codex, Antigravity, Cursor
+and Gemini CLI.
 
 All three read the open Agent Skills format (a folder with SKILL.md: `name` + `description` frontmatter, then
 Markdown). The Claude plugin's skills use Claude-only parts (AskUserQuestion, hooks, subagent files, slash commands),
@@ -20,7 +21,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN_ROOT = os.path.dirname(HERE)
-TOOLS = ("codex", "antigravity", "cursor")
+TOOLS = ("codex", "antigravity", "cursor", "gemini")
 MARKER = ".agent-skills.json"
 DOCS = "docs/other-tools.md"
 
@@ -43,8 +44,9 @@ def home():
 
 
 def targets(tool, scope, project_root):
-    """Skill folders a tool reads. Project scope: `.agents/skills/` at the repo root, which Codex, Antigravity and
-    Cursor all read. User scope: Codex and Cursor read ~/.agents/skills; Antigravity reads ~/.gemini/config/skills."""
+    """Skill folders a tool reads. Project scope: `.agents/skills/` at the repo root, which Codex, Antigravity, Cursor
+    and Gemini CLI all read. User scope: Codex, Cursor and Gemini CLI read ~/.agents/skills; Antigravity (app and its
+    CLI, `agy`) reads ~/.gemini/config/skills."""
     if scope == "project":
         return [os.path.join(project_root, ".agents", "skills")]
     if tool == "antigravity":
@@ -351,7 +353,7 @@ def cmd_skills(a, project_root):
     print()
     entry = "sdlc" if kit() == "sdlc" else "pm-manager"
     print(f"Done. Start a new session in the tool and use the `{entry}` skill "
-          f"(Codex: `${entry}` or /skills; Antigravity and Cursor: /{entry}).")
+          f"(Codex: `${entry}` or /skills; Antigravity, Cursor and Gemini CLI: /{entry}, or just ask).")
     if kit() == "sdlc":
         print("In each project, also run `sdlc rules` (AGENTS.md), `sdlc hooks install` (git hooks) and "
               "`sdlc ci install` (PR check): they enforce what the Claude hooks enforce in Claude Code.")
@@ -366,7 +368,7 @@ def add_parser(sub, project_root_fn):
                                       "install | status | uninstall | export DIR")
     s.add_argument("action", choices=["install", "status", "uninstall", "export"])
     s.add_argument("dir", nargs="?", help="export: the folder to write the skills to")
-    s.add_argument("--tool", action="append", help="codex, antigravity, cursor or all (default all; repeat or comma-separate)")
+    s.add_argument("--tool", action="append", help="codex, antigravity, cursor, gemini or all (default all; repeat or comma-separate)")
     s.add_argument("--scope", choices=["user", "project"], default="user",
                    help="user: your home folder (every project); project: .agents/skills/ in this repo, to commit")
     s.add_argument("--bin-dir", default="~/.local/bin", help=f"user scope: where to put the `{p}` launcher")

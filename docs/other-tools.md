@@ -1,4 +1,4 @@
-# Using the skills in Codex, Antigravity and Cursor
+# Using the skills in Codex, Antigravity, Cursor and Gemini CLI
 
 The SDLC skills and the project manager skills also run in other AI coding tools. Codex, Antigravity and Cursor all
 read the open Agent Skills format: a folder per skill with a `SKILL.md` (a `name`, a `description`, then
@@ -27,9 +27,10 @@ This writes the skills, then puts small `sdlc` and `pm` launchers in `~/.local/b
 |---|---|---|
 | Codex | `~/.agents/skills/` | `$sdlc`, or pick it from `/skills`; Codex also picks a skill by its description |
 | Cursor | `~/.agents/skills/` | `/sdlc` in Agent chat, or automatically |
-| Antigravity | `~/.gemini/config/skills/` | `/sdlc`, or automatically |
+| Antigravity (app and its CLI, `agy`) | `~/.gemini/config/skills/` | `/sdlc`, or automatically; in `agy`, `/skills reload` after installing |
+| Gemini CLI | `~/.agents/skills/` | `/skills list` shows them; ask for the SDLC menu and it asks you to allow the `sdlc` skill once |
 
-One tool only: `--tool codex` (or `antigravity`, `cursor`; repeat or comma-separate). Your own launcher already at
+One tool only: `--tool codex` (or `antigravity`, `cursor`, `gemini`; repeat or comma-separate). Your own launcher already at
 `~/.local/bin/sdlc` is never overwritten; `--no-bin` skips the launchers.
 
 ## Install for a whole team (one project)
@@ -40,7 +41,7 @@ python3 ~/projects/appzlogic/sdlc-plugin/core/sdlc.py skills install --scope pro
 git add .agents/skills && git commit -m "chore: SDLC skills for Codex, Antigravity and Cursor"
 ```
 
-All three tools read `.agents/skills/` in the repo, so everyone who opens the project gets the skills. These copies
+Codex, Antigravity, Cursor and Gemini CLI all read `.agents/skills/` in the repo, so everyone who opens the project gets the skills. These copies
 name no local path; each person still needs the `sdlc` command (a clone of this repo plus
 `python3 core/sdlc.py skills install`, or a link: `ln -s ~/projects/appzlogic/sdlc-plugin/bin/sdlc ~/.local/bin/sdlc`).
 
@@ -51,6 +52,7 @@ checks every tool passes through (see "Any AI tool" in the [user guide](user-gui
 
 ```bash
 sdlc rules           # the team rules in AGENTS.md (Codex, Cursor and Antigravity read it)
+sdlc rules --file GEMINI.md   # Gemini CLI reads GEMINI.md by default
 sdlc hooks install   # git hooks: no secrets, no protected branches, stay in the requirement's scope
 sdlc ci install      # PR check in GitHub Actions
 ```

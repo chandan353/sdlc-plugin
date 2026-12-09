@@ -410,3 +410,6 @@ which reads the answer from `/dev/tty` and refuses without a terminal on stdin (
 records `via: terminal`, and is denied to Claude by the PreToolUse hook. It is weaker than the Claude hook, since a
 tool that runs commands in a real terminal could type the word; the skills forbid it and the record shows how each
 gate was answered. Token usage stays Claude-only (it reads transcripts).
+
+Gemini CLI (added the same day) reads `~/.agents/skills` and `.agents/skills` as aliases of its own `.gemini/skills`,
+so `--tool gemini` uses the Codex folder; it reads `GEMINI.md`, so `sdlc rules --file GEMINI.md` gives it the rules.
